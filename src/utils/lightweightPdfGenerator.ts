@@ -31,14 +31,18 @@ function stripHtmlAndMarkdown(raw: string): string {
 /**
  * Converts a UTF-8 JS string to a PDF literal string escaped in WinAnsi (CP1252 / Latin-1) octal/char format.
  */
-function toPdfWinAnsiLiteral(text: string): string {
-  const sanitized = text
+function sanitizeForWinAnsi(text: string): string {
+  return text
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, '-')
     .replace(/\u2026/g, '...')
     .replace(/\u2022/g, '\xb7') // Middle dot / bullet in Latin-1
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
+}
+
+function toPdfWinAnsiLiteral(text: string): string {
+  const sanitized = sanitizeForWinAnsi(text);
 
   let out = '(';
   for (let i = 0; i < sanitized.length; i++) {
@@ -57,33 +61,145 @@ function toPdfWinAnsiLiteral(text: string): string {
   return out;
 }
 
-function wrapTextToLines(text: string, maxCharsPerLine: number): string[] {
-  const paragraphs = text.split('\n');
-  const lines: string[] = [];
+/**
+ * Standard Adobe Font Metrics (AFM) 1000-unit glyph widths for Type1 Helvetica (F1) and Helvetica-Bold (F2).
+ * Courier (F3) is monospaced at 600 units per character.
+ */
+const HELVETICA_CHAR_WIDTHS: Record<string, number> = {
+  ' ': 278, '!': 278, '"': 355, '#': 556, '$': 556, '%': 889, '&': 667, "'": 191,
+  '(': 333, ')': 333, '*': 389, '+': 584, ',': 278, '-': 333, '.': 278, '/': 278,
+  '0': 556, '1': 556, '2': 556, '3': 556, '4': 556, '5': 556, '6': 556, '7': 556,
+  '8': 556, '9': 556, ':': 278, ';': 278, '<': 584, '=': 584, '>': 584, '?': 556,
+  '@': 1015, A: 667, B: 667, C: 722, D: 722, E: 667, F: 611, G: 778, H: 722,
+  I: 278, J: 500, K: 667, L: 556, M: 833, N: 722, O: 778, P: 667, Q: 778, R: 722,
+  S: 667, T: 611, U: 722, V: 667, W: 944, X: 667, Y: 667, Z: 611, '[': 278,
+  '\\': 278, ']': 278, '^': 469, _: 556, '`': 333, a: 556, b: 556, c: 500, d: 556,
+  e: 556, f: 278, g: 556, h: 556, i: 222, j: 222, k: 500, l: 222, m: 833, n: 556,
+  o: 556, p: 556, q: 556, r: 333, s: 500, t: 278, u: 556, v: 500, w: 722, x: 500,
+  y: 500, z: 500, '{': 334, '|': 260, '}': 334, '~': 584,
+  á: 556, é: 556, í: 278, ó: 556, ú: 556, ü: 556, ñ: 556,
+  Á: 667, É: 667, Í: 278, Ó: 778, Ú: 722, Ü: 722, Ñ: 722,
+  '¿': 611, '¡': 333, '\xb7': 278, '«': 556, '»': 556, '°': 400,
+};
 
-  for (const para of paragraphs) {
-    const trimmed = para.trim();
-    if (!trimmed) {
-      lines.push('');
-      continue;
-    }
-    const words = trimmed.split(/\s+/);
-    let currentLine = '';
-    for (const word of words) {
-      if (!currentLine) {
-        currentLine = word;
-      } else if (currentLine.length + 1 + word.length <= maxCharsPerLine) {
-        currentLine += ' ' + word;
-      } else {
-        lines.push(currentLine);
-        currentLine = word;
-      }
-    }
-    if (currentLine) {
-      lines.push(currentLine);
+function measurePdfTextWidthPt(
+  rawText: string,
+  font: 'F1' | 'F2' | 'F3',
+  fontSize: number
+): number {
+  const text = sanitizeForWinAnsi(rawText);
+  if (font === 'F3') {
+    return text.length * 0.6 * fontSize;
+  }
+  const boldMultiplier = font === 'F2' ? 1.055 : 1.0;
+  let totalUnits = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    totalUnits += HELVETICA_CHAR_WIDTHS[ch] ?? 556;
+  }
+  return (totalUnits / 1000) * fontSize * boldMultiplier;
+}
+
+function splitOversizedTokenToFit(
+  token: string,
+  maxWidthPt: number,
+  font: 'F1' | 'F2' | 'F3',
+  fontSize: number
+): string[] {
+  if (measurePdfTextWidthPt(token, font, fontSize) <= maxWidthPt) {
+    return [token];
+  }
+  const chunks: string[] = [];
+  let current = '';
+  for (let i = 0; i < token.length; i++) {
+    const next = current + token[i];
+    if (current.length > 0 && measurePdfTextWidthPt(next, font, fontSize) > maxWidthPt) {
+      chunks.push(current);
+      current = token[i];
+    } else {
+      current = next;
     }
   }
-  return lines;
+  if (current) {
+    chunks.push(current);
+  }
+  return chunks;
+}
+
+interface WrappedPdfLine {
+  text: string;
+  isLastInParagraph: boolean;
+  isBlank?: boolean;
+}
+
+function wrapTextToWidthPt(
+  text: string,
+  opts: {
+    font: 'F1' | 'F2' | 'F3';
+    size: number;
+    indentX?: number;
+    maxWidthOverridePt?: number;
+    preserveLeadingSpaces?: boolean;
+  }
+): WrappedPdfLine[] {
+  const maxWidthPt =
+    opts.maxWidthOverridePt ??
+    PAGE_W - MARGIN_X * 2 - (opts.indentX ?? 0) - 2;
+  const paragraphs = text.split('\n');
+  const result: WrappedPdfLine[] = [];
+
+  for (const para of paragraphs) {
+    const cleaned = opts.preserveLeadingSpaces
+      ? para.replace(/\t/g, '  ').trimEnd()
+      : para.trim();
+    if (!cleaned) {
+      result.push({ text: '', isLastInParagraph: true, isBlank: true });
+      continue;
+    }
+
+    const leadingMatch = opts.preserveLeadingSpaces
+      ? cleaned.match(/^\s+/)
+      : null;
+    const leadingPrefix = leadingMatch ? leadingMatch[0] : '';
+    const rawWords = cleaned.trim().split(/\s+/);
+    const safeWords: string[] = [];
+    for (const w of rawWords) {
+      safeWords.push(
+        ...splitOversizedTokenToFit(w, maxWidthPt - 12, opts.font, opts.size)
+      );
+    }
+
+    const paraLines: string[] = [];
+    let currentLine = leadingPrefix;
+
+    for (const word of safeWords) {
+      const candidate =
+        currentLine.trim().length === 0
+          ? currentLine + word
+          : currentLine + ' ' + word;
+      if (
+        currentLine.trim().length === 0 ||
+        measurePdfTextWidthPt(candidate, opts.font, opts.size) <= maxWidthPt
+      ) {
+        currentLine = candidate;
+      } else {
+        paraLines.push(currentLine);
+        currentLine = leadingPrefix + word;
+      }
+    }
+    if (currentLine.trim().length > 0) {
+      paraLines.push(currentLine);
+    }
+
+    paraLines.forEach((lineText, idx) => {
+      result.push({
+        text: lineText,
+        isLastInParagraph: idx === paraLines.length - 1,
+      });
+    });
+  }
+
+  return result;
 }
 
 interface PdfPageBuilder {
@@ -113,13 +229,18 @@ export function generateAndDownloadOvaPdf(options: {
     };
     pages.push(page);
 
-    // Subtle running header on pages 2+
+    // Subtle running header on pages 2+ (clamped to page width)
     if (pages.length > 1) {
+      const runningHeaderLines = wrapTextToWidthPt(
+        `SENA · Guía de Estudio OVA: ${ova.code} — ${ova.title}`,
+        { font: 'F1', size: 8.5 }
+      );
+      const headerText = runningHeaderLines[0]?.text ?? `SENA · ${ova.code}`;
       page.commands.push(
         '0.45 0.50 0.58 rg',
         'BT /F1 8.5 Tf',
         `${MARGIN_X} ${PAGE_H - 30} Td`,
-        `${toPdfWinAnsiLiteral(`SENA · Guía de Estudio OVA: ${ova.code} · Ficha ${ova.fichaCode} — ${ova.title}`)} Tj`,
+        `${toPdfWinAnsiLiteral(headerText)} Tj`,
         'ET',
         '0.82 0.85 0.90 RG 0.6 w',
         `${MARGIN_X} ${PAGE_H - 36} m ${PAGE_W - MARGIN_X} ${PAGE_H - 36} l S`
@@ -137,39 +258,86 @@ export function generateAndDownloadOvaPdf(options: {
     }
   };
 
-  const writeTextLines = (
-    lines: string[],
+  const writeWrappedText = (
+    rawText: string,
     opts: {
       font: 'F1' | 'F2' | 'F3'; // F1: Helvetica, F2: Helvetica-Bold, F3: Courier
       size: number;
       lineHeight: number;
       colorRgb?: [number, number, number];
       indentX?: number;
+      maxWidthOverridePt?: number;
+      justify?: boolean;
+      paragraphGap?: number;
+      preserveLeadingSpaces?: boolean;
     }
   ) => {
     const [r, g, b] = opts.colorRgb ?? [0.08, 0.11, 0.18];
-    const x = MARGIN_X + (opts.indentX ?? 0);
+    const indentX = opts.indentX ?? 0;
+    const x = MARGIN_X + indentX;
+    const maxWidthPt =
+      opts.maxWidthOverridePt ?? PAGE_W - MARGIN_X * 2 - indentX - 2;
+    const wrappedLines = wrapTextToWidthPt(rawText, {
+      font: opts.font,
+      size: opts.size,
+      indentX,
+      maxWidthOverridePt: maxWidthPt,
+      preserveLeadingSpaces: opts.preserveLeadingSpaces,
+    });
 
-    for (const line of lines) {
-      if (!line) {
+    for (const lineObj of wrappedLines) {
+      if (lineObj.isBlank || !lineObj.text) {
         currentPage.cursorY -= opts.lineHeight * 0.55;
         continue;
       }
-      ensureVerticalSpace(opts.lineHeight + 2);
+      ensureVerticalSpace(opts.lineHeight + 3);
+
+      let twCommand = '';
+      let resetTwCommand = '';
+      const isBulletLine = /^\s*([\xb7•\-*]|\d+[.)])\s+/.test(lineObj.text);
+
+      if (opts.justify && !lineObj.isLastInParagraph && !isBulletLine) {
+        const spaceMatches = lineObj.text.match(/ /g);
+        const spaceCount = spaceMatches ? spaceMatches.length : 0;
+        if (spaceCount >= 2) {
+          const lineWidthPt = measurePdfTextWidthPt(
+            lineObj.text,
+            opts.font,
+            opts.size
+          );
+          const extraPt = maxWidthPt - lineWidthPt;
+          const tw = extraPt / spaceCount;
+          if (tw > 0.05 && tw <= 5.5) {
+            twCommand = `${tw.toFixed(3)} Tw `;
+            resetTwCommand = ' 0 Tw';
+          }
+        }
+      }
+
       currentPage.commands.push(
         `${r} ${g} ${b} rg`,
         `BT /${opts.font} ${opts.size} Tf`,
-        `${x} ${currentPage.cursorY.toFixed(2)} Td`,
-        `${toPdfWinAnsiLiteral(line)} Tj`,
+        `${x.toFixed(2)} ${currentPage.cursorY.toFixed(2)} Td`,
+        `${twCommand}${toPdfWinAnsiLiteral(lineObj.text)} Tj${resetTwCommand}`,
         'ET'
       );
       currentPage.cursorY -= opts.lineHeight;
+      if (lineObj.isLastInParagraph && opts.paragraphGap) {
+        currentPage.cursorY -= opts.paragraphGap;
+      }
     }
   };
 
   // --- 1. COVER / INSTITUTIONAL SENA HEADER BANNER ---
-  const bannerH = 74;
+  const bannerInnerWidthPt = PAGE_W - MARGIN_X * 2 - 32;
+  const bannerTitleLines = wrapTextToWidthPt(ova.title, {
+    font: 'F2',
+    size: 13,
+    maxWidthOverridePt: bannerInnerWidthPt,
+  }).slice(0, 2);
+  const bannerH = bannerTitleLines.length > 1 ? 88 : 74;
   const bannerY = currentPage.cursorY - bannerH + 14;
+
   currentPage.commands.push(
     '0.07 0.10 0.21 rg',
     `${MARGIN_X} ${bannerY.toFixed(2)} ${PAGE_W - MARGIN_X * 2} ${bannerH} re f`,
@@ -177,18 +345,26 @@ export function generateAndDownloadOvaPdf(options: {
     `${MARGIN_X} ${bannerY.toFixed(2)} 5 ${bannerH} re f`,
     '0.65 0.92 0.99 rg',
     'BT /F2 8.5 Tf',
-    `${MARGIN_X + 16} ${(bannerY + bannerH - 20).toFixed(2)} Td`,
+    `${MARGIN_X + 16} ${(bannerY + bannerH - 19).toFixed(2)} Td`,
     `${toPdfWinAnsiLiteral(`SERVICIO NACIONAL DE APRENDIZAJE SENA · GUÍA OFICIAL DE ESTUDIO OVA (${ova.code})`)} Tj`,
-    'ET',
-    '1 1 1 rg',
-    'BT /F2 14 Tf',
-    `${MARGIN_X + 16} ${(bannerY + bannerH - 40).toFixed(2)} Td`,
-    `${toPdfWinAnsiLiteral(ova.title.slice(0, 68))} Tj`,
-    'ET',
+    'ET'
+  );
+
+  bannerTitleLines.forEach((tLine, idx) => {
+    currentPage.commands.push(
+      '1 1 1 rg',
+      'BT /F2 13 Tf',
+      `${MARGIN_X + 16} ${(bannerY + bannerH - 38 - idx * 15).toFixed(2)} Td`,
+      `${toPdfWinAnsiLiteral(tLine.text)} Tj`,
+      'ET'
+    );
+  });
+
+  currentPage.commands.push(
     '0.80 0.85 0.93 rg',
     'BT /F1 9 Tf',
-    `${MARGIN_X + 16} ${(bannerY + 14).toFixed(2)} Td`,
-    `${toPdfWinAnsiLiteral(`Ficha: ${ova.fichaCode} · Duración: ${ova.estimatedHours} horas · Instructor: ${instructor.instructorName}`)} Tj`,
+    `${MARGIN_X + 16} ${(bannerY + 13).toFixed(2)} Td`,
+    `${toPdfWinAnsiLiteral(`Código: ${ova.code} · Duración: ${ova.estimatedHours} horas · Instructor: ${instructor.instructorName}`)} Tj`,
     'ET'
   );
   currentPage.cursorY = bannerY - 18;
@@ -201,23 +377,26 @@ export function generateAndDownloadOvaPdf(options: {
     `Centro de Formación: ${instructor.centerName} (${instructor.regionalName})`,
   ];
   for (const mLine of metaLines) {
-    const wrapped = wrapTextToLines(mLine, 88);
-    writeTextLines(wrapped, {
+    writeWrappedText(mLine, {
       font: 'F1',
       size: 9.5,
-      lineHeight: 13.5,
+      lineHeight: 14,
       colorRgb: [0.2, 0.25, 0.33],
+      justify: true,
+      paragraphGap: 2,
     });
   }
 
   currentPage.cursorY -= 6;
-  writeTextLines(wrapTextToLines(ova.description, 86), {
+  writeWrappedText(ova.description, {
     font: 'F1',
     size: 10,
-    lineHeight: 14,
+    lineHeight: 15.5,
     colorRgb: [0.1, 0.14, 0.22],
+    justify: true,
+    paragraphGap: 5,
   });
-  currentPage.cursorY -= 12;
+  currentPage.cursorY -= 10;
 
   // --- 2. ITERATE OVER VISIBLE LESSONS & SECTIONS ---
   const visibleLessons: Lesson[] = ova.lessons.filter(
@@ -225,10 +404,17 @@ export function generateAndDownloadOvaPdf(options: {
   );
 
   visibleLessons.forEach((lesson) => {
-    ensureVerticalSpace(64);
+    const lessonHeaderText = `LECCIÓN 0${lesson.order}: ${lesson.title.toUpperCase()} (${lesson.durationMinutes} MIN)`;
+    const lessonHeaderLines = wrapTextToWidthPt(lessonHeaderText, {
+      font: 'F2',
+      size: 10.5,
+      indentX: 12,
+      maxWidthOverridePt: PAGE_W - MARGIN_X * 2 - 24,
+    });
+    const lBarH = 12 + lessonHeaderLines.length * 14;
+    ensureVerticalSpace(lBarH + 42);
 
-    // Lesson Header Bar
-    const lBarH = 26;
+    // Lesson Header Bar (auto-expands height if title wraps to 2 lines)
     const lBarY = currentPage.cursorY - lBarH + 8;
     currentPage.commands.push(
       '0.93 0.95 0.99 rg',
@@ -236,36 +422,34 @@ export function generateAndDownloadOvaPdf(options: {
       '0.26 0.22 0.79 rg',
       `${MARGIN_X} ${lBarY.toFixed(2)} 4 ${lBarH} re f`
     );
-    currentPage.cursorY = lBarY + 8;
-    writeTextLines(
-      [
-        `LECCIÓN 0${lesson.order}: ${lesson.title.toUpperCase()} (${lesson.durationMinutes} MIN)`,
-      ],
-      {
-        font: 'F2',
-        size: 11,
-        lineHeight: 16,
-        colorRgb: [0.12, 0.16, 0.38],
-        indentX: 12,
-      }
-    );
-    currentPage.cursorY -= 4;
+    currentPage.cursorY = lBarY + lBarH - 15;
+    writeWrappedText(lessonHeaderText, {
+      font: 'F2',
+      size: 10.5,
+      lineHeight: 14,
+      colorRgb: [0.12, 0.16, 0.38],
+      indentX: 12,
+      maxWidthOverridePt: PAGE_W - MARGIN_X * 2 - 24,
+    });
+    currentPage.cursorY = lBarY - 12;
 
     if (lesson.summary) {
-      writeTextLines(wrapTextToLines(lesson.summary, 86), {
+      writeWrappedText(lesson.summary, {
         font: 'F1',
         size: 9.5,
-        lineHeight: 13.5,
+        lineHeight: 14.5,
         colorRgb: [0.32, 0.38, 0.48],
+        justify: true,
+        paragraphGap: 5,
       });
-      currentPage.cursorY -= 6;
+      currentPage.cursorY -= 4;
     }
 
     const hiddenSections = new Set(lesson.hiddenSections ?? []);
     const sectionOrder =
       lesson.sectionOrder && lesson.sectionOrder.length > 0
         ? lesson.sectionOrder
-        : (['blocks', 'activity', 'quiz'] as const);
+        : (['blocks', 'quiz'] as const);
 
     for (const secKey of sectionOrder) {
       if (hiddenSections.has(secKey)) continue;
@@ -286,186 +470,158 @@ export function generateAndDownloadOvaPdf(options: {
           const cleanContent = stripHtmlAndMarkdown(blk.content);
 
           if (blk.type === 'heading') {
-            ensureVerticalSpace(28);
-            currentPage.cursorY -= 4;
-            writeTextLines(
-              wrapTextToLines(
-                stripHtmlAndMarkdown(blk.title || blk.content),
-                78
-              ),
-              {
-                font: 'F2',
-                size: 11,
-                lineHeight: 15,
-                colorRgb: [0.18, 0.22, 0.55],
-              }
-            );
-            currentPage.cursorY -= 2;
+            ensureVerticalSpace(30);
+            currentPage.cursorY -= 5;
+            writeWrappedText(stripHtmlAndMarkdown(blk.title || blk.content), {
+              font: 'F2',
+              size: 11,
+              lineHeight: 15.5,
+              colorRgb: [0.18, 0.22, 0.55],
+              paragraphGap: 3,
+            });
           } else if (blk.type === 'quote') {
-            ensureVerticalSpace(38);
+            ensureVerticalSpace(40);
             const qTitle = blk.title ? `Referencia: ${blk.title}` : 'Cita Bibliográfica';
             const qAuthor = blk.quoteAuthor ? ` — ${blk.quoteAuthor}` : '';
-            writeTextLines(wrapTextToLines(`${qTitle}${qAuthor}`, 84), {
+            writeWrappedText(`${qTitle}${qAuthor}`, {
               font: 'F2',
               size: 9.5,
-              lineHeight: 13,
+              lineHeight: 14,
               colorRgb: [0.55, 0.32, 0.05],
               indentX: 10,
+              paragraphGap: 2,
             });
-            writeTextLines(wrapTextToLines(`"${cleanContent}"`, 82), {
+            writeWrappedText(`"${cleanContent}"`, {
               font: 'F1',
               size: 9.5,
-              lineHeight: 13.5,
+              lineHeight: 14.5,
               colorRgb: [0.25, 0.2, 0.12],
               indentX: 14,
+              justify: true,
+              paragraphGap: 6,
             });
-            currentPage.cursorY -= 5;
           } else if (blk.type === 'code') {
-            ensureVerticalSpace(36);
+            ensureVerticalSpace(38);
             if (blk.title) {
-              writeTextLines([`Código (${blk.codeLanguage || 'JS'}): ${blk.title}`], {
-                font: 'F2',
-                size: 9,
-                lineHeight: 12.5,
-                colorRgb: [0.15, 0.25, 0.4],
-                indentX: 8,
-              });
+              writeWrappedText(
+                `Código (${blk.codeLanguage || 'javascript'}): ${blk.title}`,
+                {
+                  font: 'F2',
+                  size: 9,
+                  lineHeight: 13.5,
+                  colorRgb: [0.15, 0.25, 0.4],
+                  indentX: 8,
+                  paragraphGap: 2,
+                }
+              );
             }
-            const codeLines = blk.content.split('\n').slice(0, 28);
+            const codeLines = blk.content.split('\n').slice(0, 32);
             for (const cLine of codeLines) {
-              writeTextLines(wrapTextToLines(cLine || ' ', 82), {
+              const isCommentLine = /^\s*(\/\/|\/\*|\*)/.test(cLine);
+              writeWrappedText(cLine || ' ', {
                 font: 'F3',
                 size: 8.5,
-                lineHeight: 11.5,
-                colorRgb: [0.1, 0.28, 0.22],
+                lineHeight: 12,
+                // Render code comments in light slate-gray and code in emerald
+                colorRgb: isCommentLine
+                  ? [0.47, 0.53, 0.61]
+                  : [0.08, 0.32, 0.24],
                 indentX: 14,
+                preserveLeadingSpaces: true,
               });
             }
-            currentPage.cursorY -= 5;
+            currentPage.cursorY -= 6;
           } else if (blk.type === 'exercise') {
-            ensureVerticalSpace(36);
+            ensureVerticalSpace(38);
             const badge =
               blk.exerciseCategory === 'corto'
                 ? 'Ejercicio Corto'
                 : 'Ejercicio de Desarrollo';
-            writeTextLines(
-              wrapTextToLines(
-                `[${badge} · ${blk.exerciseDifficulty || 'Práctico'}] ${blk.title || ''}`,
-                82
-              ),
+            writeWrappedText(
+              `[${badge} · ${blk.exerciseDifficulty || 'Práctico'}] ${blk.title || ''}`,
               {
                 font: 'F2',
                 size: 9.5,
-                lineHeight: 13.5,
+                lineHeight: 14,
                 colorRgb: [0.06, 0.42, 0.32],
                 indentX: 6,
+                paragraphGap: 2,
               }
             );
-            writeTextLines(wrapTextToLines(cleanContent, 84), {
+            writeWrappedText(cleanContent, {
               font: 'F1',
               size: 9.5,
-              lineHeight: 13.5,
+              lineHeight: 14.5,
               colorRgb: [0.15, 0.2, 0.28],
               indentX: 10,
+              justify: true,
+              paragraphGap: 6,
             });
-            currentPage.cursorY -= 5;
           } else {
             if (blk.title && blk.type !== 'text') {
-              writeTextLines(wrapTextToLines(blk.title, 82), {
+              writeWrappedText(blk.title, {
                 font: 'F2',
                 size: 10,
-                lineHeight: 14,
+                lineHeight: 14.5,
                 colorRgb: [0.12, 0.16, 0.26],
+                paragraphGap: 2,
               });
             }
             if (cleanContent) {
-              writeTextLines(wrapTextToLines(cleanContent, 86), {
+              writeWrappedText(cleanContent, {
                 font: 'F1',
-                size: 9.8,
-                lineHeight: 14,
+                size: 10,
+                lineHeight: 15.8,
                 colorRgb: [0.14, 0.18, 0.25],
+                justify: true,
+                paragraphGap: 6,
               });
             }
-            currentPage.cursorY -= 4;
           }
         }
-      }
-
-      if (secKey === 'activity' && lesson.activity) {
-        ensureVerticalSpace(52);
-        currentPage.cursorY -= 4;
-        writeTextLines(
-          [
-            `EVIDENCIA SENA (${lesson.activity.evidenceType}): ${lesson.activity.evidenceCode} — ${lesson.activity.title}`,
-          ],
-          {
-            font: 'F2',
-            size: 10,
-            lineHeight: 14,
-            colorRgb: [0.6, 0.24, 0.08],
-          }
-        );
-        writeTextLines(wrapTextToLines(lesson.activity.instructions, 84), {
-          font: 'F1',
-          size: 9.5,
-          lineHeight: 13.5,
-          colorRgb: [0.2, 0.24, 0.3],
-          indentX: 8,
-        });
-        writeTextLines(
-          [
-            `Fecha límite: ${lesson.activity.dueDate} · Entregable: ${lesson.activity.deliverableFormat}`,
-          ],
-          {
-            font: 'F2',
-            size: 9,
-            lineHeight: 13,
-            colorRgb: [0.35, 0.4, 0.48],
-            indentX: 8,
-          }
-        );
-        currentPage.cursorY -= 8;
       }
 
       if (secKey === 'quiz' && lesson.quiz.length > 0) {
         ensureVerticalSpace(48);
         currentPage.cursorY -= 4;
-        writeTextLines(
-          [`CUESTIONARIO DE AUTOEVALUACIÓN — LECCIÓN 0${lesson.order}`],
+        writeWrappedText(
+          `CUESTIONARIO DE AUTOEVALUACIÓN — LECCIÓN 0${lesson.order}`,
           {
             font: 'F2',
             size: 10,
-            lineHeight: 14,
+            lineHeight: 15,
             colorRgb: [0.15, 0.22, 0.55],
+            paragraphGap: 4,
           }
         );
         lesson.quiz.forEach((q, qIdx) => {
           ensureVerticalSpace(36);
-          writeTextLines(wrapTextToLines(`${qIdx + 1}. ${q.question}`, 84), {
+          writeWrappedText(`${qIdx + 1}. ${q.question}`, {
             font: 'F2',
             size: 9.5,
-            lineHeight: 13.5,
+            lineHeight: 14,
             colorRgb: [0.1, 0.14, 0.22],
             indentX: 6,
+            justify: true,
+            paragraphGap: 2,
           });
           q.options.forEach((opt, optIdx) => {
             const isCorrect = includeQuizAnswers && q.correctIndex === optIdx;
             const suffix = isCorrect ? '  [RESPUESTA CORRECTA]' : '';
-            writeTextLines(
-              wrapTextToLines(
-                `${String.fromCharCode(65 + optIdx)}) ${opt}${suffix}`,
-                80
-              ),
+            writeWrappedText(
+              `${String.fromCharCode(65 + optIdx)}) ${opt}${suffix}`,
               {
                 font: isCorrect ? 'F2' : 'F1',
                 size: 9,
-                lineHeight: 12.5,
+                lineHeight: 13.5,
                 colorRgb: isCorrect ? [0.04, 0.48, 0.32] : [0.24, 0.28, 0.36],
                 indentX: 16,
+                justify: true,
+                paragraphGap: 1.5,
               }
             );
           });
-          currentPage.cursorY -= 3;
+          currentPage.cursorY -= 4;
         });
       }
     }
@@ -545,7 +701,7 @@ export function generateAndDownloadOvaPdf(options: {
     bytes[i] = pdfString.charCodeAt(i) & 0xff;
   }
 
-  const fileName = `Guia_Estudio_SENA_${ova.code}_Ficha_${ova.fichaCode}.pdf`;
+  const fileName = `Guia_Estudio_SENA_${ova.code}.pdf`;
   const blob = new Blob([bytes], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

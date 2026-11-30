@@ -2113,6 +2113,108 @@ export const HoverPreviewTrigger: React.FC<{
 };
 
 /**
+ * Renders a single line of JavaScript code with comments (`// ...` or `/* ... * /`)
+ * styled in light gray (`text-slate-400` / #94a3b8) instead of the green code color.
+ */
+export function renderJsLineWithGrayComments(
+  line: string,
+  codeColorClass = 'text-emerald-300'
+): React.ReactNode {
+  if (!line) return ' ';
+  const trimmed = line.trimStart();
+  if (
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('/*') ||
+    trimmed.startsWith('*')
+  ) {
+    return <span className="text-slate-400 italic">{line}</span>;
+  }
+
+  // Find inline `//` that is not inside quotes or `http://` / `https://`
+  let inSingle = false;
+  let inDouble = false;
+  let inTemplate = false;
+  let commentIdx = -1;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    const prev = i > 0 ? line[i - 1] : '';
+    if (prev !== '\\') {
+      if (ch === "'" && !inDouble && !inTemplate) inSingle = !inSingle;
+      else if (ch === '"' && !inSingle && !inTemplate) inDouble = !inDouble;
+      else if (ch === '`' && !inSingle && !inDouble) inTemplate = !inTemplate;
+    }
+    if (
+      !inSingle &&
+      !inDouble &&
+      !inTemplate &&
+      ch === '/' &&
+      line[i + 1] === '/' &&
+      prev !== ':'
+    ) {
+      commentIdx = i;
+      break;
+    }
+  }
+
+  if (commentIdx !== -1) {
+    const codePart = line.slice(0, commentIdx);
+    const commentPart = line.slice(commentIdx);
+    return (
+      <>
+        <span className={codeColorClass}>{codePart}</span>
+        <span className="text-slate-400 italic">{commentPart}</span>
+      </>
+    );
+  }
+
+  return <span className={codeColorClass}>{line}</span>;
+}
+
+/**
+ * Interactive Code Textarea with live syntax-highlighted overlay so comments (`// ...`)
+ * appear in light gray (`text-slate-400`) while executable code appears in emerald (`text-emerald-300`).
+ */
+const HighlightedCodeEditor: React.FC<{
+  value: string;
+  onChange: (next: string) => void;
+  placeholder?: string;
+  rows?: number;
+}> = ({ value, onChange, placeholder, rows = 5 }) => {
+  const lines = (value || '').split('\n');
+
+  return (
+    <div className="relative w-full font-mono text-xs leading-[1.7] bg-slate-950 rounded-lg min-w-0">
+      {/* Highlighted Backdrop Layer */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none w-full p-2.5 font-mono text-xs leading-[1.7] whitespace-pre-wrap break-words [overflow-wrap:anywhere] min-h-[104px]"
+      >
+        {value ? (
+          lines.map((line, i) => (
+            <div key={i}>
+              {renderJsLineWithGrayComments(line, 'text-emerald-300')}
+            </div>
+          ))
+        ) : (
+          <span className="text-slate-400 italic">{placeholder}</span>
+        )}
+      </div>
+
+      {/* Transparent Interactive Textarea Layer */}
+      <textarea
+        spellCheck={false}
+        rows={rows}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder=""
+        className="absolute inset-0 w-full h-full p-2.5 font-mono text-xs leading-[1.7] bg-transparent text-transparent caret-emerald-400 selection:bg-indigo-500/35 focus:outline-none resize-none whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-hidden"
+      />
+    </div>
+  );
+};
+
+/**
  * Source Code Segment Block (Notion / IDE style) with In-Place Editing support!
  */
 export const CodeSegmentBlockView: React.FC<{
@@ -2207,17 +2309,16 @@ export const CodeSegmentBlockView: React.FC<{
 
       {/* Code Surface: Wraps lines cleanly so there is zero horizontal scroll on Android */}
       {editable && onUpdateBlock ? (
-        <div className="p-3 bg-slate-950 min-w-0 max-w-full">
-          <textarea
+        <div className="p-2 bg-slate-950 min-w-0 max-w-full">
+          <HighlightedCodeEditor
             rows={Math.max(4, lines.length)}
             value={block.content}
-            onChange={(e) => onUpdateBlock({ content: e.target.value })}
-            placeholder="// Escribe o edita el código fuente directamente aquí..."
-            className="w-full font-mono text-xs leading-relaxed bg-slate-950 text-emerald-300 focus:outline-none resize-y"
+            onChange={(val) => onUpdateBlock({ content: val })}
+            placeholder="// Escribe o edita el código fuente en Vanilla JavaScript directamente aquí..."
           />
         </div>
       ) : (
-        <div className="p-3 sm:p-4 font-mono text-xs leading-relaxed min-w-0 max-w-full overflow-hidden">
+        <div className="p-3 sm:p-4 font-mono text-xs leading-[1.7] min-w-0 max-w-full overflow-hidden">
           <div className="space-y-0.5 min-w-0 max-w-full">
             {lines.map((line, idx) => (
               <div
@@ -2227,8 +2328,8 @@ export const CodeSegmentBlockView: React.FC<{
                 <span className="select-none text-right text-slate-600 w-6 shrink-0 font-mono text-[11px]">
                   {idx + 1}
                 </span>
-                <span className="text-slate-100 whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-mono min-w-0 flex-1">
-                  {line || ' '}
+                <span className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-mono min-w-0 flex-1">
+                  {renderJsLineWithGrayComments(line, 'text-emerald-300')}
                 </span>
               </div>
             ))}
@@ -2509,8 +2610,8 @@ export const ExerciseBlockView: React.FC<{
     if (block.exerciseStarterCode && block.exerciseStarterCode.trim()) {
       return block.exerciseStarterCode;
     }
-    return `// Escribe tu solución para: ${block.title || 'este ejercicio'}\n\nconsole.log('Probando mi solución...');`;
-  }, [block.exerciseStarterCode, block.title]);
+    return '';
+  }, [block.exerciseStarterCode]);
 
   const [studentCode, setStudentCode] = useState<string>(defaultStarter);
   const [execResult, setExecResult] = useState<JsExecutionResult | null>(null);
@@ -2731,44 +2832,30 @@ export const ExerciseBlockView: React.FC<{
                 type="button"
                 onClick={handleResetSnippet}
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
-                title="Restaurar snippet inicial"
+                title="Limpiar editor de código"
               >
                 <RotateCcw className="w-3 h-3" />
-                <span>Reiniciar</span>
+                <span>Limpiar</span>
               </button>
-
-              {block.exerciseSolution && (
-                <button
-                  type="button"
-                  onClick={handleLoadSolutionIntoEditor}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-mono bg-indigo-950 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/70 transition-colors"
-                  title="Cargar la solución resuelta en este editor y ejecutarla"
-                >
-                  <Sparkles className="w-3 h-3 text-indigo-400" />
-                  <span>Probar Solución</span>
-                </button>
-              )}
             </div>
           </div>
 
-          {/* Editable Student Code Area */}
-          <div className="p-3 bg-slate-950 min-w-0 max-w-full">
-            <textarea
-              spellCheck={false}
+          {/* Editable Student Code Area (Blank initially; comments rendered in light gray #94a3b8) */}
+          <div className="p-2 bg-slate-950 min-w-0 max-w-full">
+            <HighlightedCodeEditor
               rows={Math.max(4, Math.min(14, studentLinesCount + 1))}
               value={
                 editable && onUpdateBlock
                   ? block.exerciseStarterCode ?? studentCode
                   : studentCode
               }
-              onChange={(e) => {
-                setStudentCode(e.target.value);
+              onChange={(val) => {
+                setStudentCode(val);
                 if (editable && onUpdateBlock) {
-                  onUpdateBlock({ exerciseStarterCode: e.target.value });
+                  onUpdateBlock({ exerciseStarterCode: val });
                 }
               }}
-              placeholder="// Escribe tu código JavaScript aquí y pulsa Ejecutar Código..."
-              className="w-full font-mono text-xs leading-relaxed bg-slate-950 text-emerald-300 focus:outline-none resize-y whitespace-pre-wrap break-words"
+              placeholder="// Escribe tu solución en Vanilla JavaScript aquí y pulsa «Ejecutar Código»..."
             />
           </div>
 
@@ -2894,7 +2981,7 @@ export const ExerciseBlockView: React.FC<{
                       </button>
                     </div>
                   </div>
-                  <div className="p-3 sm:p-4 font-mono text-xs leading-relaxed space-y-0.5 min-w-0 max-w-full overflow-hidden">
+                  <div className="p-3 sm:p-4 font-mono text-xs leading-[1.7] space-y-0.5 min-w-0 max-w-full overflow-hidden">
                     {solutionLines.map((line, lIdx) => (
                       <div
                         key={lIdx}
@@ -2903,8 +2990,8 @@ export const ExerciseBlockView: React.FC<{
                         <span className="select-none text-right text-slate-600 w-6 shrink-0 font-mono text-[11px]">
                           {lIdx + 1}
                         </span>
-                        <span className="text-emerald-200 whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-mono min-w-0 flex-1">
-                          {line || ' '}
+                        <span className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-mono min-w-0 flex-1">
+                          {renderJsLineWithGrayComments(line, 'text-emerald-300')}
                         </span>
                       </div>
                     ))}
@@ -2919,76 +3006,7 @@ export const ExerciseBlockView: React.FC<{
   );
 });
 
-export function renderRichTextWithInlinePreviews(text: string): React.ReactNode {
-  if (!text) return null;
-
-  // If the text contains HTML generated by VisualRichTextEditor, render rich HTML while turning interactive preview links into HoverPreviewTrigger
-  if (
-    /<(p|div|strong|b|em|i|u|ul|ol|li|h3|h4|span|mark|a|code|font|strike)\b/i.test(
-      text
-    )
-  ) {
-    const anchorRegex =
-      /<a\b[^>]*href="([^"]*)"[^>]*data-preview-kind="(link|video)"[^>]*data-preview-comment="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
-    if (!anchorRegex.test(text)) {
-      return (
-        <div
-          className="rich-visual-content [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-slate-900 [&_h4]:text-sm [&_h4]:font-bold [&_p]:my-1"
-          dangerouslySetInnerHTML={{ __html: text }}
-        />
-      );
-    }
-
-    // Split around interactive preview anchor tags so HoverPreviewTrigger works inside rich HTML
-    anchorRegex.lastIndex = 0;
-    const parts: React.ReactNode[] = [];
-    let lastIdx = 0;
-    let m: RegExpExecArray | null;
-    while ((m = anchorRegex.exec(text)) !== null) {
-      if (m.index > lastIdx) {
-        parts.push(
-          <span
-            key={`html-${lastIdx}`}
-            dangerouslySetInnerHTML={{ __html: text.slice(lastIdx, m.index) }}
-          />
-        );
-      }
-      const href = m[1];
-      const kind = m[2] as 'link' | 'video';
-      const comment =
-        m[3] || 'Recurso referenciado por el instructor para ampliar este tema.';
-      const innerText = m[4]
-        .replace(/<[^>]+>/g, '')
-        .replace(/^(🎬|🔗)\s*/, '')
-        .trim();
-
-      parts.push(
-        <HoverPreviewTrigger
-          key={`prev-${m.index}`}
-          kind={kind}
-          title={innerText || href}
-          url={href}
-          relevanceComment={comment}
-          inline
-        />
-      );
-      lastIdx = m.index + m[0].length;
-    }
-    if (lastIdx < text.length) {
-      parts.push(
-        <span
-          key="html-end"
-          dangerouslySetInnerHTML={{ __html: text.slice(lastIdx) }}
-        />
-      );
-    }
-    return (
-      <div className="rich-visual-content [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-slate-900 [&_h4]:text-sm [&_h4]:font-bold [&_p]:my-1">
-        {parts}
-      </div>
-    );
-  }
-
+function renderInlinePlainSegmentWithLinks(text: string): React.ReactNode {
   const linkRegex = /\[([^\]]+)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g;
   const elements: React.ReactNode[] = [];
   let lastIndex = 0;
@@ -3039,6 +3057,125 @@ export function renderRichTextWithInlinePreviews(text: string): React.ReactNode 
   }
 
   return elements;
+}
+
+export function renderRichTextWithInlinePreviews(text: string): React.ReactNode {
+  if (!text) return null;
+
+  // If the text contains HTML generated by VisualRichTextEditor (including tables and images), render with rich-visual-content styles
+  if (
+    /<(p|div|strong|b|em|i|u|ul|ol|li|h3|h4|span|mark|a|code|font|strike|table|thead|tbody|tr|th|td|img)\b/i.test(
+      text
+    )
+  ) {
+    const anchorRegex =
+      /<a\b[^>]*href="([^"]*)"[^>]*data-preview-kind="(link|video)"[^>]*data-preview-comment="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+    if (!anchorRegex.test(text)) {
+      return (
+        <div
+          className="rich-visual-content [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+          dangerouslySetInnerHTML={{ __html: text }}
+        />
+      );
+    }
+
+    // Split around interactive preview anchor tags so HoverPreviewTrigger works inside rich HTML
+    anchorRegex.lastIndex = 0;
+    const parts: React.ReactNode[] = [];
+    let lastIdx = 0;
+    let m: RegExpExecArray | null;
+    while ((m = anchorRegex.exec(text)) !== null) {
+      if (m.index > lastIdx) {
+        parts.push(
+          <span
+            key={`html-${lastIdx}`}
+            dangerouslySetInnerHTML={{ __html: text.slice(lastIdx, m.index) }}
+          />
+        );
+      }
+      const href = m[1];
+      const kind = m[2] as 'link' | 'video';
+      const comment =
+        m[3] || 'Recurso referenciado por el instructor para ampliar este tema.';
+      const innerText = m[4]
+        .replace(/<[^>]+>/g, '')
+        .replace(/^(🎬|🔗)\s*/, '')
+        .trim();
+
+      parts.push(
+        <HoverPreviewTrigger
+          key={`prev-${m.index}`}
+          kind={kind}
+          title={innerText || href}
+          url={href}
+          relevanceComment={comment}
+          inline
+        />
+      );
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < text.length) {
+      parts.push(
+        <span
+          key="html-end"
+          dangerouslySetInnerHTML={{ __html: text.slice(lastIdx) }}
+        />
+      );
+    }
+    return (
+      <div className="rich-visual-content [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5">
+        {parts}
+      </div>
+    );
+  }
+
+  // Plain-text / Markdown blocks: split into distinct paragraphs and list items with generous line-height (1.85) and paragraph spacing
+  const lines = text.split('\n');
+  const blocksOut: React.ReactNode[] = [];
+  let paraBuffer: string[] = [];
+
+  const flushParagraph = (keyPrefix: string) => {
+    if (paraBuffer.length === 0) return;
+    const joined = paraBuffer.join(' ');
+    blocksOut.push(
+      <p
+        key={keyPrefix}
+        className="mb-4 last:mb-0 text-[15.2px] leading-[1.85] text-slate-800 text-justify [hyphens:auto]"
+      >
+        {renderInlinePlainSegmentWithLinks(joined)}
+      </p>
+    );
+    paraBuffer = [];
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flushParagraph(`p-${idx}`);
+      return;
+    }
+
+    const isBullet = trimmed.startsWith('• ') || trimmed.startsWith('- ');
+    const isNumbered = /^\d+\.\s+/.test(trimmed);
+
+    if (isBullet || isNumbered) {
+      flushParagraph(`p-pre-${idx}`);
+      blocksOut.push(
+        <div
+          key={`li-${idx}`}
+          className="my-2.5 pl-3.5 py-2.5 pr-3.5 bg-slate-50/90 border border-slate-200/90 border-l-[3.5px] border-l-indigo-600 rounded-r-xl text-[14.5px] leading-[1.78] text-slate-800"
+        >
+          {renderInlinePlainSegmentWithLinks(trimmed)}
+        </div>
+      );
+    } else {
+      paraBuffer.push(trimmed);
+    }
+  });
+
+  flushParagraph('p-final');
+
+  return <div className="space-y-1">{blocksOut}</div>;
 }
 
 function formatInlineCodeAndBold(segment: string): React.ReactNode {

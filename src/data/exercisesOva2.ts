@@ -18,12 +18,7 @@ export const EXERCISES_JS_201: LessonBlock[] = [
       'Completa la condición del bloque `if` para que retorne `"APROBADO"` cuando `puntaje >= 70` y `"NO APROBADO"` en caso contrario. Pulsa **Ejecutar Código**.',
     relevanceComment:
       'El operador >= evalúa si el operando izquierdo es mayor o igual al derecho.',
-    exerciseStarterCode: `const puntaje = 78;
-if (puntaje >= 70) {
-  console.log('Resultado:', 'APROBADO');
-} else {
-  console.log('Resultado:', 'NO APROBADO');
-}`,
+    exerciseStarterCode: '',
     exerciseSolution: `const puntaje = 78;
 if (puntaje >= 70) {
   console.log('Resultado:', 'APROBADO');
@@ -43,9 +38,7 @@ if (puntaje >= 70) {
       'Utiliza el operador ternario `condicion ? valorSiTrue : valorSiFalse` para asignar `"Jornada Diurna"` si `horaIngreso < 12` o `"Jornada Tarde/Noche"` en caso contrario.',
     relevanceComment:
       'El operador ternario es una expresión, por lo que su resultado puede guardarse directamente en una constante const.',
-    exerciseStarterCode: `const horaIngreso = 8;
-const jornada = horaIngreso < 12 ? 'Jornada Diurna' : 'Jornada Tarde/Noche';
-console.log('Jornada asignada:', jornada);`,
+    exerciseStarterCode: '',
     exerciseSolution: `const horaIngreso = 8;
 const jornada = horaIngreso < 12 ? 'Jornada Diurna' : 'Jornada Tarde/Noche';
 console.log('Jornada asignada:', jornada); // "Jornada Diurna"`,
@@ -62,9 +55,7 @@ console.log('Jornada asignada:', jornada); // "Jornada Diurna"`,
       'La variable `intentosRestantes = 0` vale cero. Usa el operador `??` para mostrar `intentosRestantes ?? 3` y comprueba en consola que conserva el `0` (a diferencia de `||` que lo reemplazaría por `3`).',
     relevanceComment:
       'A ?? B solo devuelve B cuando A es estrictamente null o undefined.',
-    exerciseStarterCode: `const intentosRestantes = 0;
-console.log('Con || (erróneo para 0):', intentosRestantes || 3);
-console.log('Con ?? (correcto)      :', intentosRestantes ?? 3);`,
+    exerciseStarterCode: '',
     exerciseSolution: `const intentosRestantes = 0;
 console.log('Con || (erróneo para 0):', intentosRestantes || 3); // 3
 console.log('Con ?? (correcto)      :', intentosRestantes ?? 3); // 0`,
@@ -81,24 +72,7 @@ console.log('Con ?? (correcto)      :', intentosRestantes ?? 3); // 0`,
       'Agrega las sentencias `break;` faltantes en la estructura `switch` del snippet para que el código `"B"` imprima únicamente `"Nivel Intermedio"` y no caiga al caso siguiente.',
     relevanceComment:
       'Cada bloque case de un switch debe cerrar con break o return.',
-    exerciseStarterCode: `const nivel = 'B';
-let descripcion = '';
-
-switch (nivel) {
-  case 'A':
-    descripcion = 'Nivel Básico';
-    break;
-  case 'B':
-    descripcion = 'Nivel Intermedio';
-    break;
-  case 'C':
-    descripcion = 'Nivel Avanzado';
-    break;
-  default:
-    descripcion = 'Sin clasificar';
-}
-
-console.log('Descripción:', descripcion);`,
+    exerciseStarterCode: '',
     exerciseSolution: `const nivel = 'B';
 let descripcion = '';
 
@@ -130,13 +104,7 @@ console.log('Descripción:', descripcion); // "Nivel Intermedio"`,
       'Escribe una cláusula de guarda en la primera línea de `calcularRaiz(n)` que retorne `"Error: número negativo"` si `n < 0`, antes de calcular `Math.sqrt(n)`.',
     relevanceComment:
       'Validar y abortar en la primera línea evita envolver todo el resto de la función en un bloque else.',
-    exerciseStarterCode: `function calcularRaiz(n) {
-  if (n < 0) return 'Error: número negativo';
-  return Math.sqrt(n);
-}
-
-console.log('Raíz de 81 :', calcularRaiz(81));
-console.log('Raíz de -9 :', calcularRaiz(-9));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function calcularRaiz(n) {
   if (n < 0) return 'Error: número negativo';
   return Math.sqrt(n);
@@ -159,19 +127,7 @@ console.log('Raíz de -9 :', calcularRaiz(-9)); // "Error: número negativo"`,
       'Desarrolla una función `clasificarCalificacion(nota)` que:\n• Retorne `"Error: Nota fuera de rango [0-100]"` si `nota < 0` o `nota > 100`.\n• Retorne `"A+ (Excelencia)"` si `nota >= 95`.\n• Retorne `"A (Aprobado)"` si `nota >= 70`.\n• Retorne `"D (Plan de Mejoramiento)"` si `nota < 70`.',
     relevanceComment:
       'Evalúa siempre primero la cláusula de guarda de rango inválido.',
-    exerciseStarterCode: `function clasificarCalificacion(nota) {
-  if (typeof nota !== 'number' || nota < 0 || nota > 100) {
-    return 'Error: Nota fuera de rango [0-100]';
-  }
-  if (nota >= 95) return 'A+ (Excelencia)';
-  if (nota >= 70) return 'A (Aprobado)';
-  return 'D (Plan de Mejoramiento)';
-}
-
-console.log(clasificarCalificacion(98));
-console.log(clasificarCalificacion(75));
-console.log(clasificarCalificacion(60));
-console.log(clasificarCalificacion(115));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function clasificarCalificacion(nota) {
   if (typeof nota !== 'number' || nota < 0 || nota > 100) {
     return 'Error: Nota fuera de rango [0-100]';
@@ -198,27 +154,7 @@ console.log(clasificarCalificacion(115)); // "Error: Nota fuera de rango [0-100]
       'Desarrolla `cotizarEnvio(region, pesoKg)` usando `switch (region.toUpperCase())`:\n• `"BOGOTA"`: `$8000`\n• `"CUNDINAMARCA"`: `$14000`\n• `"NACIONAL"`: `$22000`\nSi `pesoKg > 5`, suma `$2500` por cada kilo adicional sobre 5 kg.',
     relevanceComment:
       'Usa const kilosExtra = pesoKg > 5 ? pesoKg - 5 : 0; después del switch.',
-    exerciseStarterCode: `function cotizarEnvio(region, pesoKg) {
-  let base = 0;
-  switch (String(region).toUpperCase()) {
-    case 'BOGOTA':
-      base = 8000;
-      break;
-    case 'CUNDINAMARCA':
-      base = 14000;
-      break;
-    case 'NACIONAL':
-      base = 22000;
-      break;
-    default:
-      return 'Región no cubierta';
-  }
-  const kilosExtra = pesoKg > 5 ? pesoKg - 5 : 0;
-  return base + kilosExtra * 2500;
-}
-
-console.log('Bogotá 3kg  :', cotizarEnvio('bogota', 3));
-console.log('Nacional 9kg:', cotizarEnvio('NACIONAL', 9));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function cotizarEnvio(region, pesoKg) {
   let base = 0;
   switch (String(region).toUpperCase()) {
@@ -253,21 +189,7 @@ console.log('Nacional 9kg:', cotizarEnvio('NACIONAL', 9)); // 32000`,
       'Desarrolla una función `autorizarRetiroCajero(cuenta, monto, pinIngresado)` sin usar ni un solo bloque `else`, validando con *Guard Clauses*:\n1. Si `!cuenta` → `"Error: Cuenta inválida"`\n2. Si `!cuenta.activa` → `"Error: Cuenta inactiva"`\n3. Si `cuenta.pin !== pinIngresado` → `"Error: PIN incorrecto"`\n4. Si `monto <= 0 || monto % 10000 !== 0` → `"Error: El monto debe ser múltiplo de $10.000"`\n5. Si `cuenta.saldo < monto` → `"Error: Saldo insuficiente"`\nSi pasa todo, retorna `{ aprobado: true, nuevoSaldo: cuenta.saldo - monto }`.',
     relevanceComment:
       'Observa cómo cada regla de negocio ocupa una sola línea independiente fácil de leer y probar.',
-    exerciseStarterCode: `function autorizarRetiroCajero(cuenta, monto, pinIngresado) {
-  if (!cuenta) return 'Error: Cuenta inválida';
-  if (!cuenta.activa) return 'Error: Cuenta inactiva';
-  if (cuenta.pin !== pinIngresado) return 'Error: PIN incorrecto';
-  if (monto <= 0 || monto % 10000 !== 0) {
-    return 'Error: El monto debe ser múltiplo de $10.000';
-  }
-  if (cuenta.saldo < monto) return 'Error: Saldo insuficiente';
-
-  return { aprobado: true, nuevoSaldo: cuenta.saldo - monto };
-}
-
-const miCuenta = { activa: true, pin: '4812', saldo: 300000 };
-console.log('Retiro exitoso:', autorizarRetiroCajero(miCuenta, 120000, '4812'));
-console.log('PIN erróneo   :', autorizarRetiroCajero(miCuenta, 50000, '0000'));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function autorizarRetiroCajero(cuenta, monto, pinIngresado) {
   if (!cuenta) return 'Error: Cuenta inválida';
   if (!cuenta.activa) return 'Error: Cuenta inactiva';
@@ -296,14 +218,7 @@ console.log('PIN erróneo   :', autorizarRetiroCajero(miCuenta, 50000, '0000'));
       'Desarrolla la función `esBisiesto(anio)` que retorne `true` si el año es divisible entre `4` y NO es divisible entre `100`, o si es divisible entre `400`. Pruébala con `2024`, `2026`, `1900` y `2000`.',
     relevanceComment:
       '1900 es un caso de prueba clásico: es múltiplo de 4 y de 100, pero no de 400, por lo tanto NO fue bisiesto.',
-    exerciseStarterCode: `function esBisiesto(anio) {
-  return (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
-}
-
-console.log('2024:', esBisiesto(2024));
-console.log('2026:', esBisiesto(2026));
-console.log('1900:', esBisiesto(1900));
-console.log('2000:', esBisiesto(2000));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function esBisiesto(anio) {
   return (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
 }
@@ -325,16 +240,7 @@ console.log('2000:', esBisiesto(2000)); // true`,
       'Desarrolla una función `obtenerConfiguracionServidor(config)` que lea de forma segura:\n• `puerto`: `config?.red?.puerto ?? 3000`\n• `reintentos`: `config?.red?.reintentos ?? 5` (conservando `0` si `reintentos` es `0`)\n• `modoDebug`: `config?.seguridad?.debug ?? false`',
     relevanceComment:
       '?. detiene la evaluación si red o seguridad no existen, devolviendo undefined para que ?? aplique el respaldo.',
-    exerciseStarterCode: `function obtenerConfiguracionServidor(config) {
-  return {
-    puerto: config?.red?.puerto ?? 3000,
-    reintentos: config?.red?.reintentos ?? 5,
-    modoDebug: config?.seguridad?.debug ?? false,
-  };
-}
-
-console.log('Config parcial con 0:', obtenerConfiguracionServidor({ red: { reintentos: 0 } }));
-console.log('Config nula         :', obtenerConfiguracionServidor(null));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function obtenerConfiguracionServidor(config) {
   return {
     puerto: config?.red?.puerto ?? 3000,
@@ -360,22 +266,7 @@ console.log('Config nula         :', obtenerConfiguracionServidor(null));
       'Desarrolla una función `calcularTotalLicencias(cantidad, precioUnitario)` con descuento por volumen:\n• Menos de 5 licencias: `0%` de descuento\n• De 5 a 9 licencias: `10%` de descuento\n• De 10 a 24 licencias: `20%` de descuento\n• 25 o más licencias: `30%` de descuento\nRetorna `{ cantidad, porcentajeDescuento, totalPagar }`.',
     relevanceComment:
       'Ordena los bloques if / else if desde el tramo más alto (>= 25) hacia el más bajo.',
-    exerciseStarterCode: `function calcularTotalLicencias(cantidad, precioUnitario) {
-  let porcentajeDescuento = 0;
-  if (cantidad >= 25) {
-    porcentajeDescuento = 30;
-  } else if (cantidad >= 10) {
-    porcentajeDescuento = 20;
-  } else if (cantidad >= 5) {
-    porcentajeDescuento = 10;
-  }
-
-  const subtotal = cantidad * precioUnitario;
-  const totalPagar = subtotal * (1 - porcentajeDescuento / 100);
-  return { cantidad, porcentajeDescuento, totalPagar };
-}
-
-console.log(calcularTotalLicencias(12, 50000));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function calcularTotalLicencias(cantidad, precioUnitario) {
   let porcentajeDescuento = 0;
   if (cantidad >= 25) {
@@ -406,21 +297,7 @@ console.log(calcularTotalLicencias(12, 50000));
       'Desarrolla una función `tienePermisoAccion(rol, accion)` donde:\n• `"ADMIN"` puede ejecutar cualquier acción (`true`).\n• `"INSTRUCTOR"` puede `"CREAR_OVA"`, `"EDITAR_OVA"` y `"CALIFICAR"`, pero no `"BORRAR_SISTEMA"`.\n• `"APRENDIZ"` solo puede `"VER_OVA"` y `"ENVIAR_EVIDENCIA"`.',
     relevanceComment:
       'Combina switch (rol) con comparaciones o arreglos de permisos permitidos.',
-    exerciseStarterCode: `function tienePermisoAccion(rol, accion) {
-  switch (rol) {
-    case 'ADMIN':
-      return true;
-    case 'INSTRUCTOR':
-      return accion === 'CREAR_OVA' || accion === 'EDITAR_OVA' || accion === 'CALIFICAR';
-    case 'APRENDIZ':
-      return accion === 'VER_OVA' || accion === 'ENVIAR_EVIDENCIA';
-    default:
-      return false;
-  }
-}
-
-console.log('Instructor calificar:', tienePermisoAccion('INSTRUCTOR', 'CALIFICAR'));
-console.log('Aprendiz editar OVA :', tienePermisoAccion('APRENDIZ', 'EDITAR_OVA'));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function tienePermisoAccion(rol, accion) {
   switch (rol) {
     case 'ADMIN':
@@ -449,19 +326,7 @@ console.log('Aprendiz editar OVA :', tienePermisoAccion('APRENDIZ', 'EDITAR_OVA'
       'Desarrolla `clasificarTriangulo(a, b, c)` que primero verifique con una cláusula de guarda la **desigualdad triangular** (`a + b > c && a + c > b && b + c > a`); si no se cumple, retorne `"No forma un triángulo válido"`. Si es válido, retorne `"Equilátero"` (3 lados iguales), `"Isósceles"` (2 lados iguales) o `"Escaleno"` (3 lados distintos).',
     relevanceComment:
       'Para que tres segmentos cierren un triángulo, la suma de cualesquiera dos lados debe superar al tercero.',
-    exerciseStarterCode: `function clasificarTriangulo(a, b, c) {
-  if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) {
-    return 'No forma un triángulo válido';
-  }
-  if (a === b && b === c) return 'Equilátero';
-  if (a === b || a === c || b === c) return 'Isósceles';
-  return 'Escaleno';
-}
-
-console.log('(5, 5, 5)  ->', clasificarTriangulo(5, 5, 5));
-console.log('(5, 5, 8)  ->', clasificarTriangulo(5, 5, 8));
-console.log('(3, 4, 5)  ->', clasificarTriangulo(3, 4, 5));
-console.log('(1, 2, 10) ->', clasificarTriangulo(1, 2, 10));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function clasificarTriangulo(a, b, c) {
   if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) {
     return 'No forma un triángulo válido';
@@ -488,24 +353,7 @@ console.log('(1, 2, 10) ->', clasificarTriangulo(1, 2, 10)); // "No forma un tri
       'Desarrolla una función `transicionarEstadoEvidencia(estadoActual, evento)` que modele el ciclo de vida de una entrega:\n• Si está en `"PENDIENTE"` y ocurre `"ENTREGAR"` → pasa a `"EN_REVISION"`.\n• Si está en `"EN_REVISION"` y ocurre `"APROBAR"` → pasa a `"CALIFICADA_A"`.\n• Si está en `"EN_REVISION"` y ocurre `"RECHAZAR"` → pasa a `"PLAN_MEJORAMIENTO"`.\n• Si está en `"PLAN_MEJORAMIENTO"` y ocurre `"REENTREGAR"` → vuelve a `"EN_REVISION"`.\nCualquier otra combinación retorna `"Transición no permitida"`.',
     relevanceComment:
       'Las máquinas de estados finitos evitan que una entidad salte a estados incoherentes.',
-    exerciseStarterCode: `function transicionarEstadoEvidencia(estadoActual, evento) {
-  switch (estadoActual) {
-    case 'PENDIENTE':
-      return evento === 'ENTREGAR' ? 'EN_REVISION' : 'Transición no permitida';
-    case 'EN_REVISION':
-      if (evento === 'APROBAR') return 'CALIFICADA_A';
-      if (evento === 'RECHAZAR') return 'PLAN_MEJORAMIENTO';
-      return 'Transición no permitida';
-    case 'PLAN_MEJORAMIENTO':
-      return evento === 'REENTREGAR' ? 'EN_REVISION' : 'Transición no permitida';
-    default:
-      return 'Transición no permitida';
-  }
-}
-
-console.log('1:', transicionarEstadoEvidencia('PENDIENTE', 'ENTREGAR'));
-console.log('2:', transicionarEstadoEvidencia('EN_REVISION', 'APROBAR'));
-console.log('3:', transicionarEstadoEvidencia('PENDIENTE', 'APROBAR'));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function transicionarEstadoEvidencia(estadoActual, evento) {
   switch (estadoActual) {
     case 'PENDIENTE':
@@ -537,36 +385,7 @@ console.log('3:', transicionarEstadoEvidencia('PENDIENTE', 'APROBAR'));    // "T
       'Desarrolla una función `evaluarApoyoSostenimiento(candidato)` que verifique:\n1. Debe tener `matriculaActiva === true` y `tieneContratoAprendizaje === false` (cláusula de guarda).\n2. Calcula un puntaje de priorización: si `estrato <= 2` suma `50` pts; si `promedio >= 85` suma `30` pts; si `esMonitor === true` suma `20` pts.\n3. Si el puntaje total es `>= 70`, retorna `"SELECCIONADO PRIORIDAD ALTA"`; si es `>= 50`, `"LISTA DE ELEGIBLES"`; de lo contrario, `"NO CUMPLE PUNTAJE MÍNIMO"`.',
     relevanceComment:
       'Combina cláusulas de guarda iniciales con acumuladores condicionales.',
-    exerciseStarterCode: `function evaluarApoyoSostenimiento(candidato) {
-  if (!candidato?.matriculaActiva) return 'No elegible: Matrícula inactiva';
-  if (candidato.tieneContratoAprendizaje) {
-    return 'No elegible: Ya cuenta con contrato de aprendizaje patrocinado';
-  }
-
-  let puntos = 0;
-  if (candidato.estrato <= 2) puntos += 50;
-  if (candidato.promedio >= 85) puntos += 30;
-  if (candidato.esMonitor) puntos += 20;
-
-  const estado =
-    puntos >= 70
-      ? 'SELECCIONADO PRIORIDAD ALTA'
-      : puntos >= 50
-      ? 'LISTA DE ELEGIBLES'
-      : 'NO CUMPLE PUNTAJE MÍNIMO';
-
-  return { puntos, estado };
-}
-
-console.log(
-  evaluarApoyoSostenimiento({
-    matriculaActiva: true,
-    tieneContratoAprendizaje: false,
-    estrato: 2,
-    promedio: 91,
-    esMonitor: false,
-  })
-);`,
+    exerciseStarterCode: '',
     exerciseSolution: `function evaluarApoyoSostenimiento(candidato) {
   if (!candidato?.matriculaActiva) return 'No elegible: Matrícula inactiva';
   if (candidato.tieneContratoAprendizaje) {
@@ -620,11 +439,7 @@ export const EXERCISES_JS_202: LessonBlock[] = [
       'Ejecuta el ciclo `for (let n = 2; n <= 10; n += 2)` para almacenar en el arreglo `pares` los números pares del 2 al 10 e imprimirlos.',
     relevanceComment:
       'El tercer componente del encabezado for puede incrementar de 2 en 2 usando n += 2.',
-    exerciseStarterCode: `const pares = [];
-for (let n = 2; n <= 10; n += 2) {
-  pares.push(n);
-}
-console.log('Pares generados:', pares);`,
+    exerciseStarterCode: '',
     exerciseSolution: `const pares = [];
 for (let n = 2; n <= 10; n += 2) {
   pares.push(n);
@@ -643,15 +458,7 @@ console.log('Pares generados:', pares); // [2, 4, 6, 8, 10]`,
       'El siguiente ciclo suma únicamente los valores positivos de `datos = [10, -5, 20, -8, 30]`. Usa `if (valor < 0) continue;` para saltar los negativos.',
     relevanceComment:
       'continue ignora el resto del cuerpo en la iteración actual y pasa al siguiente elemento.',
-    exerciseStarterCode: `const datos = [10, -5, 20, -8, 30];
-let sumaPositivos = 0;
-
-for (let i = 0; i < datos.length; i++) {
-  if (datos[i] < 0) continue;
-  sumaPositivos += datos[i];
-}
-
-console.log('Suma de positivos:', sumaPositivos);`,
+    exerciseStarterCode: '',
     exerciseSolution: `const datos = [10, -5, 20, -8, 30];
 let sumaPositivos = 0;
 
@@ -674,17 +481,7 @@ console.log('Suma de positivos:', sumaPositivos); // 60`,
       'Recorre el arreglo `estados = ["OK", "OK", "FALLO", "OK"]` y detén el ciclo inmediatamente con `break` cuando encuentres `"FALLO"`, guardando su posición en `indiceFallo`.',
     relevanceComment:
       'break finaliza el bucle por completo ahorrando iteraciones innecesarias.',
-    exerciseStarterCode: `const estados = ['OK', 'OK', 'FALLO', 'OK'];
-let indiceFallo = -1;
-
-for (let i = 0; i < estados.length; i++) {
-  if (estados[i] === 'FALLO') {
-    indiceFallo = i;
-    break;
-  }
-}
-
-console.log('Fallo detectado en el índice:', indiceFallo);`,
+    exerciseStarterCode: '',
     exerciseSolution: `const estados = ['OK', 'OK', 'FALLO', 'OK'];
 let indiceFallo = -1;
 
@@ -709,15 +506,7 @@ console.log('Fallo detectado en el índice:', indiceFallo); // 2`,
       'Utiliza un ciclo `while (n > 1)` que divida `n = 64` entre `2` en cada vuelta e incremente `pasos++` para calcular `log2(64)`.',
     relevanceComment:
       '64 -> 32 -> 16 -> 8 -> 4 -> 2 -> 1 (6 divisiones exactas).',
-    exerciseStarterCode: `let n = 64;
-let pasos = 0;
-
-while (n > 1) {
-  n = n / 2;
-  pasos++;
-}
-
-console.log('Total de divisiones entre 2:', pasos);`,
+    exerciseStarterCode: '',
     exerciseSolution: `let n = 64;
 let pasos = 0;
 
@@ -740,14 +529,7 @@ console.log('Total de divisiones entre 2:', pasos); // 6`,
       'Comprueba cómo un bloque `do { ... } while (condicionFalsa)` ejecuta su cuerpo exactamente 1 vez aunque la condición sea `false` desde el inicio.',
     relevanceComment:
       'En do...while la condición se evalúa al cierre de la iteración, no a la entrada.',
-    exerciseStarterCode: `let ejecuciones = 0;
-const condicionActiva = false;
-
-do {
-  ejecuciones++;
-} while (condicionActiva);
-
-console.log('Veces que se ejecutó el bloque do:', ejecuciones);`,
+    exerciseStarterCode: '',
     exerciseSolution: `let ejecuciones = 0;
 const condicionActiva = false;
 
@@ -771,18 +553,7 @@ console.log('Veces que se ejecutó el bloque do:', ejecuciones); // 1`,
       'El factorial de un entero no negativo `n` (`n!`) es el producto de todos los enteros desde `1` hasta `n` (con `0! = 1`, `5! = 120`). Desarrolla la función `calcularFactorial(n)` usando un ciclo `for` con un acumulador multiplicativo inicializado en `1`.',
     relevanceComment:
       'En una productoria el acumulador debe inicializarse siempre en 1 (elemento neutro de la multiplicación), nunca en 0.',
-    exerciseStarterCode: `function calcularFactorial(n) {
-  if (n < 0) return null;
-  let resultado = 1;
-  for (let i = 2; i <= n; i++) {
-    resultado *= i;
-  }
-  return resultado;
-}
-
-console.log('0! =', calcularFactorial(0));
-console.log('5! =', calcularFactorial(5));
-console.log('7! =', calcularFactorial(7));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function calcularFactorial(n) {
   if (n < 0) return null;
   let resultado = 1;
@@ -808,18 +579,7 @@ console.log('7! =', calcularFactorial(7)); // 5040`,
       'Desarrolla una función `serieFibonacci(n)` que retorne un arreglo con los primeros `n` números de Fibonacci (`[0, 1, 1, 2, 3, 5, 8, 13...]`), donde cada nuevo elemento en la posición `i` es `serie[i - 1] + serie[i - 2]`.',
     relevanceComment:
       'Maneja los casos base n <= 0 (-> []) y n === 1 (-> [0]) antes del ciclo for.',
-    exerciseStarterCode: `function serieFibonacci(n) {
-  if (n <= 0) return [];
-  if (n === 1) return [0];
-
-  const serie = [0, 1];
-  for (let i = 2; i < n; i++) {
-    serie.push(serie[i - 1] + serie[i - 2]);
-  }
-  return serie;
-}
-
-console.log('Fibonacci (8):', serieFibonacci(8));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function serieFibonacci(n) {
   if (n <= 0) return [];
   if (n === 1) return [0];
@@ -845,22 +605,7 @@ console.log('Fibonacci (8):', serieFibonacci(8)); // [0, 1, 1, 2, 3, 5, 8, 13]`,
       'Desarrolla `invertirYSumarDigitos(numero)` usando un bucle `while (restante > 0)` que extraiga el último dígito con `restante % 10`, lo sume a `sumaDigitos`, construya el número `invertido = invertido * 10 + digito` y reduzca `restante = Math.floor(restante / 10)`.',
     relevanceComment:
       'Este algoritmo clásico opera puramente en la ALU matemática sin crear cadenas en memoria.',
-    exerciseStarterCode: `function invertirYSumarDigitos(numero) {
-  let restante = Math.abs(Math.trunc(numero));
-  let invertido = 0;
-  let sumaDigitos = 0;
-
-  while (restante > 0) {
-    const digito = restante % 10;
-    sumaDigitos += digito;
-    invertido = invertido * 10 + digito;
-    restante = Math.floor(restante / 10);
-  }
-
-  return { invertido, sumaDigitos };
-}
-
-console.log(invertirYSumarDigitos(12345));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function invertirYSumarDigitos(numero) {
   let restante = Math.abs(Math.trunc(numero));
   let invertido = 0;
@@ -890,20 +635,7 @@ console.log(invertirYSumarDigitos(12345)); // { invertido: 54321, sumaDigitos: 1
       'Dado un entero positivo `n`, la secuencia de Collatz repite en un ciclo `while (n !== 1)`:\n• Si `n` es par, `n = n / 2`.\n• Si `n` es impar, `n = 3 * n + 1`.\nDesarrolla `secuenciaCollatz(n)` que retorne el arreglo con toda la trayectoria hasta llegar a `1`.',
     relevanceComment:
       'Para n = 6, la trayectoria debe ser [6, 3, 10, 5, 16, 8, 4, 2, 1].',
-    exerciseStarterCode: `function secuenciaCollatz(n) {
-  const pasos = [n];
-  while (n > 1) {
-    if (n % 2 === 0) {
-      n = n / 2;
-    } else {
-      n = 3 * n + 1;
-    }
-    pasos.push(n);
-  }
-  return pasos;
-}
-
-console.log('Collatz de 6:', secuenciaCollatz(6));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function secuenciaCollatz(n) {
   const pasos = [n];
   while (n > 1) {
@@ -932,24 +664,7 @@ console.log('Collatz de 6:', secuenciaCollatz(6));
       'Desarrolla una función `listarPrimosEnRango(inicio, fin)` que utilice un ciclo externo para recorrer cada número y un ciclo interno hasta `d * d <= num` con `break` para descartar números compuestos.',
     relevanceComment:
       'Probar divisores solo hasta d * d <= num reduce drásticamente el tiempo de cómputo.',
-    exerciseStarterCode: `function listarPrimosEnRango(inicio, fin) {
-  const primos = [];
-
-  for (let num = Math.max(2, inicio); num <= fin; num++) {
-    let esPrimo = true;
-    for (let d = 2; d * d <= num; d++) {
-      if (num % d === 0) {
-        esPrimo = false;
-        break;
-      }
-    }
-    if (esPrimo) primos.push(num);
-  }
-
-  return primos;
-}
-
-console.log('Primos entre 10 y 40:', listarPrimosEnRango(10, 40));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function listarPrimosEnRango(inicio, fin) {
   const primos = [];
 
@@ -982,20 +697,7 @@ console.log('Primos entre 10 y 40:', listarPrimosEnRango(10, 40));
       'El algoritmo clásico de Euclides calcula el Máximo Común Divisor de dos enteros `a` y `b` repitiendo en un ciclo `while (b !== 0)` la asignación `[a, b] = [b, a % b]`. Desarrolla la función `calcularMCD(a, b)` y úsala además para hallar el Mínimo Común Múltiplo (`mcm = (a * b) / mcd`).',
     relevanceComment:
       'Cuando b llega a 0 en el ciclo de Euclides, el valor acumulado en a es exactamente el MCD.',
-    exerciseStarterCode: `function calcularMcdYMcm(x, y) {
-  let a = Math.abs(x);
-  let b = Math.abs(y);
-
-  while (b !== 0) {
-    [a, b] = [b, a % b];
-  }
-
-  const mcd = a;
-  const mcm = Math.abs(x * y) / mcd;
-  return { mcd, mcm };
-}
-
-console.log('MCD y MCM de 48 y 18:', calcularMcdYMcm(48, 18));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function calcularMcdYMcm(x, y) {
   let a = Math.abs(x);
   let b = Math.abs(y);
@@ -1024,21 +726,7 @@ console.log('MCD y MCM de 48 y 18:', calcularMcdYMcm(48, 18));
       'Desarrolla una función `simularPagoPrestamo(deudaInicial, cuotaMensual)` que use un bucle `while (saldo > 0)` para descontar mes a mes la cuota hasta llegar a `0`, contando cuántos meses toma saldar la deuda y cuánto fue el último pago.',
     relevanceComment:
       'En el último mes, si el saldo pendiente es menor que la cuotaMensual, el pago final es igual al saldo pendiente.',
-    exerciseStarterCode: `function simularPagoPrestamo(deudaInicial, cuotaMensual) {
-  let saldo = deudaInicial;
-  let meses = 0;
-  let ultimoPago = 0;
-
-  while (saldo > 0) {
-    meses++;
-    ultimoPago = saldo >= cuotaMensual ? cuotaMensual : saldo;
-    saldo -= ultimoPago;
-  }
-
-  return { mesesTotales: meses, ultimoPago, saldoFinal: saldo };
-}
-
-console.log(simularPagoPrestamo(1000000, 300000));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function simularPagoPrestamo(deudaInicial, cuotaMensual) {
   let saldo = deudaInicial;
   let meses = 0;
@@ -1068,29 +756,7 @@ console.log(simularPagoPrestamo(1000000, 300000));
       'En un arreglo ordenado ascendentemente, la **Búsqueda Binaria** encuentra un elemento en tiempo logarítmico `O(log n)` manteniendo dos punteros `izquierda = 0` y `derecha = arr.length - 1` en un ciclo `while (izquierda <= derecha)`. Desarrolla `busquedaBinaria(arr, objetivo)` que retorne `{ indice, iteraciones }`.',
     relevanceComment:
       'En cada paso calcula medio = Math.floor((izquierda + derecha) / 2); si arr[medio] < objetivo mueve izquierda = medio + 1, si es mayor mueve derecha = medio - 1.',
-    exerciseStarterCode: `function busquedaBinaria(arr, objetivo) {
-  let izquierda = 0;
-  let derecha = arr.length - 1;
-  let iteraciones = 0;
-
-  while (izquierda <= derecha) {
-    iteraciones++;
-    const medio = Math.floor((izquierda + derecha) / 2);
-    if (arr[medio] === objetivo) {
-      return { indice: medio, iteraciones };
-    }
-    if (arr[medio] < objetivo) {
-      izquierda = medio + 1;
-    } else {
-      derecha = medio - 1;
-    }
-  }
-
-  return { indice: -1, iteraciones };
-}
-
-const fichasOrdenadas = [2100100, 2350200, 2500400, 2758100, 2874512, 2901845, 3010900];
-console.log(busquedaBinaria(fichasOrdenadas, 2874512));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function busquedaBinaria(arr, objetivo) {
   let izquierda = 0;
   let derecha = arr.length - 1;
@@ -1127,19 +793,7 @@ console.log(busquedaBinaria(fichasOrdenadas, 2874512)); // { indice: 4, iteracio
       'Desarrolla una función `generarMatrizMultiplicacion(n)` que mediante dos ciclos `for` anidados (`fila` de `1` a `n` y `columna` de `1` a `n`) construya y retorne una matriz bidimensional `n x n` donde cada celda contenga `fila * columna`.',
     relevanceComment:
       'El ciclo externo crea cada arreglo filaActual = [] y el ciclo interno empuja fila * col.',
-    exerciseStarterCode: `function generarMatrizMultiplicacion(n) {
-  const matriz = [];
-  for (let fila = 1; fila <= n; fila++) {
-    const filaActual = [];
-    for (let col = 1; col <= n; col++) {
-      filaActual.push(fila * col);
-    }
-    matriz.push(filaActual);
-  }
-  return matriz;
-}
-
-console.log('Matriz 4x4:', generarMatrizMultiplicacion(4));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function generarMatrizMultiplicacion(n) {
   const matriz = [];
   for (let fila = 1; fila <= n; fila++) {
@@ -1166,24 +820,7 @@ console.log('Matriz 4x4:', generarMatrizMultiplicacion(4));`,
       'El algoritmo de compresión **RLE** reemplaza caracteres repetidos consecutivos por el carácter seguido de su conteo (por ejemplo, `"AAABBBCCDAA"` se comprime como `"A3B3C2D1A2"`). Desarrolla la función `comprimirRLE(texto)` utilizando un ciclo `for`.',
     relevanceComment:
       'Compara texto[i] con texto[i + 1]: si son iguales incrementa contador++; si son distintos concatena texto[i] + contador y reinicia contador = 1.',
-    exerciseStarterCode: `function comprimirRLE(texto) {
-  if (!texto) return '';
-  let resultado = '';
-  let contador = 1;
-
-  for (let i = 0; i < texto.length; i++) {
-    if (texto[i] === texto[i + 1]) {
-      contador++;
-    } else {
-      resultado += texto[i] + contador;
-      contador = 1;
-    }
-  }
-
-  return resultado;
-}
-
-console.log('RLE de "AAABBBCCDAA":', comprimirRLE('AAABBBCCDAA'));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function comprimirRLE(texto) {
   if (!texto) return '';
   let resultado = '';
@@ -1224,14 +861,7 @@ export const EXERCISES_JS_203: LessonBlock[] = [
       'Recorre el arreglo `creditos = [4, 3, 5, 2]` utilizando `for (const c of creditos)` para sumar todos sus valores en `totalCreditos`.',
     relevanceComment:
       'for...of entrega directamente cada valor del arreglo sin tener que escribir creditos[i].',
-    exerciseStarterCode: `const creditos = [4, 3, 5, 2];
-let totalCreditos = 0;
-
-for (const c of creditos) {
-  totalCreditos += c;
-}
-
-console.log('Total créditos:', totalCreditos);`,
+    exerciseStarterCode: '',
     exerciseSolution: `const creditos = [4, 3, 5, 2];
 let totalCreditos = 0;
 
@@ -1253,14 +883,7 @@ console.log('Total créditos:', totalCreditos); // 14`,
       'Cuenta cuántas veces aparece la letra `"a"` (mayúscula o minúscula) en `"Plataforma NexoOVA SENA"` recorriendo el string con `for...of`.',
     relevanceComment:
       'Un string es un iterable; for (const letra of texto.toLowerCase()) visita cada carácter.',
-    exerciseStarterCode: `const texto = 'Plataforma NexoOVA SENA';
-let contadorA = 0;
-
-for (const letra of texto.toLowerCase()) {
-  if (letra === 'a') contadorA++;
-}
-
-console.log('Total de letras "a":', contadorA);`,
+    exerciseStarterCode: '',
     exerciseSolution: `const texto = 'Plataforma NexoOVA SENA';
 let contadorA = 0;
 
@@ -1282,13 +905,7 @@ console.log('Total de letras "a":', contadorA); // 5`,
       'Ejecuta el snippet para comprobar cómo `try / catch` intercepta el `SyntaxError` al intentar parsear `"{json_invalido}"` y permite que el programa continúe normalmente.',
     relevanceComment:
       'Dentro del bloque catch (error), error.message contiene la descripción del fallo.',
-    exerciseStarterCode: `try {
-  const datos = JSON.parse('{json_invalido}');
-  console.log(datos);
-} catch (error) {
-  console.warn('Error capturado con éxito:', error.name);
-}
-console.log('El programa continúa ejecutándose sin colapsar.');`,
+    exerciseStarterCode: '',
     exerciseSolution: `try {
   const datos = JSON.parse('{json_invalido}');
   console.log(datos);
@@ -1309,19 +926,7 @@ console.log('El programa continúa ejecutándose sin colapsar.');`,
       'En la función `dividir(a, b)`, si `b === 0` lanza `throw new Error("No es posible dividir entre cero")` y captúralo en el `try / catch`.',
     relevanceComment:
       'throw detiene inmediatamente la función actual y transfiere el control al bloque catch más cercano.',
-    exerciseStarterCode: `function dividir(a, b) {
-  if (b === 0) {
-    throw new Error('No es posible dividir entre cero');
-  }
-  return a / b;
-}
-
-try {
-  console.log('100 / 4 =', dividir(100, 4));
-  console.log('100 / 0 =', dividir(100, 0));
-} catch (err) {
-  console.error('Excepción:', err.message);
-}`,
+    exerciseStarterCode: '',
     exerciseSolution: `function dividir(a, b) {
   if (b === 0) {
     throw new Error('No es posible dividir entre cero');
@@ -1348,15 +953,7 @@ try {
       'Verifica en el snippet cómo la variable `cargando = true` pasa siempre a `cargando = false` dentro del bloque `finally`, incluso después de ocurrir un error.',
     relevanceComment:
       'finally se ejecuta siempre al terminar try o catch.',
-    exerciseStarterCode: `let cargando = true;
-try {
-  throw new Error('Tiempo de espera agotado');
-} catch (e) {
-  console.warn('Aviso:', e.message);
-} finally {
-  cargando = false;
-}
-console.log('¿Sigue cargando?:', cargando);`,
+    exerciseStarterCode: '',
     exerciseSolution: `let cargando = true;
 try {
   throw new Error('Tiempo de espera agotado');
@@ -1381,16 +978,7 @@ console.log('¿Sigue cargando?:', cargando); // false`,
       'Desarrolla una función `enumerarModulos(listaModulos)` que recorra `for (const [indice, nombre] of listaModulos.entries())` y retorne un arreglo de etiquetas numeradas desde `1` (`"01. Nombre"`).',
     relevanceComment:
       'lista.entries() devuelve un iterador de pares [indiceBaseCero, valor].',
-    exerciseStarterCode: `function enumerarModulos(listaModulos) {
-  const resultado = [];
-  for (const [indice, nombre] of listaModulos.entries()) {
-    const num = String(indice + 1).padStart(2, '0');
-    resultado.push(\`\${num}. \${nombre}\`);
-  }
-  return resultado;
-}
-
-console.log(enumerarModulos(['Fundamentos JS', 'Estructuras de Control', 'Arreglos y Objetos']));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function enumerarModulos(listaModulos) {
   const resultado = [];
   for (const [indice, nombre] of listaModulos.entries()) {
@@ -1414,23 +1002,7 @@ console.log(enumerarModulos(['Fundamentos JS', 'Estructuras de Control', 'Arregl
       'Dado un objeto `presupuesto = { servidores: 4500, licencias: 1800, capacitacion: 3200 }`, desarrolla una función `resumirPresupuesto(obj)` que lo recorra con `for (const [rubro, valor] of Object.entries(obj))` y determine el total y el rubro más costoso.',
     relevanceComment:
       'Guarda rubroMayor y valorMayor actualizándolos cada vez que valor > valorMayor.',
-    exerciseStarterCode: `function resumirPresupuesto(obj) {
-  let total = 0;
-  let rubroMayor = '';
-  let valorMayor = -Infinity;
-
-  for (const [rubro, valor] of Object.entries(obj)) {
-    total += valor;
-    if (valor > valorMayor) {
-      valorMayor = valor;
-      rubroMayor = rubro;
-    }
-  }
-
-  return { total, rubroMayor, valorMayor };
-}
-
-console.log(resumirPresupuesto({ servidores: 4500, licencias: 1800, capacitacion: 3200 }));`,
+    exerciseStarterCode: '',
     exerciseSolution: `function resumirPresupuesto(obj) {
   let total = 0;
   let rubroMayor = '';
@@ -1462,22 +1034,7 @@ console.log(resumirPresupuesto({ servidores: 4500, licencias: 1800, capacitacion
       'Cuando se usa `for (const clave in objeto)`, el bucle también visita propiedades heredadas del prototipo. Desarrolla una función `extraerClavesPropias(objeto)` que filtre dentro del `for...in` únicamente las propiedades propias usando `Object.hasOwn(objeto, clave)`.',
     relevanceComment:
       'Object.hasOwn(obj, clave) (ES2022) reemplaza de forma segura al antiguo obj.hasOwnProperty(clave).',
-    exerciseStarterCode: `const prototipoCentro = { pais: 'Colombia', institucion: 'SENA' };
-const ambiente = Object.create(prototipoCentro);
-ambiente.codigo = 'AMB-301';
-ambiente.capacidad = 30;
-
-function extraerClavesPropias(objeto) {
-  const propias = [];
-  for (const clave in objeto) {
-    if (Object.hasOwn(objeto, clave)) {
-      propias.push(clave);
-    }
-  }
-  return propias;
-}
-
-console.log('Solo propiedades propias:', extraerClavesPropias(ambiente));`,
+    exerciseStarterCode: '',
     exerciseSolution: `const prototipoCentro = { pais: 'Colombia', institucion: 'SENA' };
 const ambiente = Object.create(prototipoCentro);
 ambiente.codigo = 'AMB-301';
@@ -1507,28 +1064,7 @@ console.log('Solo propiedades propias:', extraerClavesPropias(ambiente)); // ["c
       'Desarrolla `procesarLoteJson(cadenas)` que recorra un arreglo de strings JSON con `for...of`. Dentro del ciclo, usa `try / catch` para que los JSON válidos se agreguen a `exitosos` y los corruptos se registren en `fallidos` sin abortar el resto del lote.',
     relevanceComment:
       'Colocar el bloque try/catch DENTRO del bucle for...of permite que el bucle continúe tras un error.',
-    exerciseStarterCode: `function procesarLoteJson(cadenas) {
-  const exitosos = [];
-  const fallidos = [];
-
-  for (const raw of cadenas) {
-    try {
-      exitosos.push(JSON.parse(raw));
-    } catch (err) {
-      fallidos.push({ entrada: raw, error: err.name });
-    }
-  }
-
-  return { exitosos, fallidos };
-}
-
-console.log(
-  procesarLoteJson([
-    '{"id": 1, "ok": true}',
-    '{corrupto}',
-    '{"id": 2, "ok": true}',
-  ])
-);`,
+    exerciseStarterCode: '',
     exerciseSolution: `function procesarLoteJson(cadenas) {
   const exitosos = [];
   const fallidos = [];
@@ -1564,27 +1100,7 @@ console.log(
       'Desarrolla `registrarNotaSegura(aprendiz, nota)` que:\n• Lance `new TypeError("El nombre debe ser string y la nota numérica")` si los tipos son incorrectos.\n• Lance `new RangeError("La nota debe estar entre 0 y 100")` si `nota < 0 || nota > 100`.\n• Pruebe su comportamiento capturando el error con `try / catch`.',
     relevanceComment:
       'Distingue en el catch el tipo de error consultando error.name.',
-    exerciseStarterCode: `function registrarNotaSegura(aprendiz, nota) {
-  if (typeof aprendiz !== 'string' || typeof nota !== 'number' || Number.isNaN(nota)) {
-    throw new TypeError('El nombre debe ser string y la nota numérica');
-  }
-  if (nota < 0 || nota > 100) {
-    throw new RangeError('La nota debe estar entre 0 y 100');
-  }
-  return { aprendiz, nota, estado: nota >= 70 ? 'A' : 'D' };
-}
-
-for (const prueba of [
-  ['Valentina', 95],
-  ['Mateo', 130],
-  [null, '80'],
-]) {
-  try {
-    console.log('✓ Registro:', registrarNotaSegura(prueba[0], prueba[1]));
-  } catch (err) {
-    console.warn(\`✗ [\${err.name}]: \${err.message}\`);
-  }
-}`,
+    exerciseStarterCode: '',
     exerciseSolution: `function registrarNotaSegura(aprendiz, nota) {
   if (typeof aprendiz !== 'string' || typeof nota !== 'number' || Number.isNaN(nota)) {
     throw new TypeError('El nombre debe ser string y la nota numérica');
@@ -1619,24 +1135,7 @@ for (const prueba of [
       'Dadas dos listas de competencias `fichaA` y `fichaB`, convierte `fichaB` en un `new Set(fichaB)` y recorre `fichaA` con `for...of` para encontrar la intersección (competencias presentes en ambas fichas).',
     relevanceComment:
       'setB.has(elemento) verifica pertenencia en tiempo constante O(1).',
-    exerciseStarterCode: `function hallarCompetenciasComunes(fichaA, fichaB) {
-  const setB = new Set(fichaB);
-  const comunes = [];
-
-  for (const comp of fichaA) {
-    if (setB.has(comp)) {
-      comunes.push(comp);
-    }
-  }
-  return comunes;
-}
-
-console.log(
-  hallarCompetenciasComunes(
-    ['Algoritmia', 'SQL', 'JavaScript', 'Ética'],
-    ['Inglés', 'JavaScript', 'Docker', 'SQL']
-  )
-);`,
+    exerciseStarterCode: '',
     exerciseSolution: `function hallarCompetenciasComunes(fichaA, fichaB) {
   const setB = new Set(fichaB);
   const comunes = [];
@@ -1668,29 +1167,7 @@ console.log(
       'Desarrolla una función `ejecutarConReintentos(operacionFn, maxIntentos)` que invoque `operacionFn(intento)` dentro de un ciclo `for` protegido por `try / catch`. Si la función tiene éxito, retorna inmediatamente el resultado; si falla en todos los intentos, lanza el último error capturado.',
     relevanceComment:
       'Este patrón (Retry Pattern) es estándar en clientes HTTP y microservicios.',
-    exerciseStarterCode: `function ejecutarConReintentos(operacionFn, maxIntentos) {
-  let ultimoError = null;
-
-  for (let intento = 1; intento <= maxIntentos; intento++) {
-    try {
-      const resultado = operacionFn(intento);
-      return { exitoEnIntento: intento, resultado };
-    } catch (err) {
-      ultimoError = err;
-      console.warn(\`Intento #\${intento} falló: \${err.message}\`);
-    }
-  }
-
-  throw ultimoError;
-}
-
-// Simula una operación que falla en los intentos 1 y 2, y triunfa en el 3:
-const respuesta = ejecutarConReintentos((n) => {
-  if (n < 3) throw new Error('Timeout de red');
-  return 'Datos sincronizados con éxito';
-}, 4);
-
-console.log('Resultado final:', respuesta);`,
+    exerciseStarterCode: '',
     exerciseSolution: `function ejecutarConReintentos(operacionFn, maxIntentos) {
   let ultimoError = null;
 
@@ -1726,24 +1203,7 @@ console.log('Resultado final:', respuesta);`,
       'Desarrolla una función `procesarConCandado(recurso, tareaFn)` que active `recurso.bloqueado = true` antes del `try`, ejecute `tareaFn()` y garantice en el bloque `finally` que `recurso.bloqueado` vuelva siempre a `false` aunque `tareaFn` lance una excepción.',
     relevanceComment:
       'Si un candado (lock) no se libera en finally, un error dejaría el recurso bloqueado permanentemente (deadlock).',
-    exerciseStarterCode: `function procesarConCandado(recurso, tareaFn) {
-  recurso.bloqueado = true;
-  try {
-    return tareaFn();
-  } catch (err) {
-    console.warn('Error durante la tarea:', err.message);
-    return null;
-  } finally {
-    recurso.bloqueado = false;
-  }
-}
-
-const archivoActa = { nombre: 'acta_2874512.pdf', bloqueado: false };
-procesarConCandado(archivoActa, () => {
-  console.log('¿Bloqueado durante ejecución?:', archivoActa.bloqueado);
-  throw new Error('Fallo de escritura en disco');
-});
-console.log('¿Bloqueado después del error?:', archivoActa.bloqueado);`,
+    exerciseStarterCode: '',
     exerciseSolution: `function procesarConCandado(recurso, tareaFn) {
   recurso.bloqueado = true;
   try {
@@ -1775,31 +1235,7 @@ console.log('¿Bloqueado después del error?:', archivoActa.bloqueado); // false
       'Desarrolla una función `evaluarOperacionSegura(a, operador, b)` que valide que `a` y `b` sean números finitos (`Number.isFinite`), soporte `"+"`, `"-"`, `"*"`, `"/"` (lanzando error si `b === 0`) y lance un `Error` si el operador no es reconocido.',
     relevanceComment:
       'Number.isFinite(n) descarta tanto NaN como Infinity y tipos no numéricos.',
-    exerciseStarterCode: `function evaluarOperacionSegura(a, operador, b) {
-  if (!Number.isFinite(a) || !Number.isFinite(b)) {
-    throw new TypeError('Los operandos deben ser números finitos');
-  }
-  switch (operador) {
-    case '+':
-      return a + b;
-    case '-':
-      return a - b;
-    case '*':
-      return a * b;
-    case '/':
-      if (b === 0) throw new RangeError('División por cero no permitida');
-      return a / b;
-    default:
-      throw new Error(\`Operador desconocido: \${operador}\`);
-  }
-}
-
-try {
-  console.log('15 * 4 =', evaluarOperacionSegura(15, '*', 4));
-  console.log('15 $ 4 =', evaluarOperacionSegura(15, '$', 4));
-} catch (e) {
-  console.error(\`[\${e.name}] \${e.message}\`);
-}`,
+    exerciseStarterCode: '',
     exerciseSolution: `function evaluarOperacionSegura(a, operador, b) {
   if (!Number.isFinite(a) || !Number.isFinite(b)) {
     throw new TypeError('Los operandos deben ser números finitos');
@@ -1838,24 +1274,7 @@ try {
       'Desarrolla una función `contarFrecuenciaPalabras(parrafo)` que limpie signos de puntuación, divida el texto en palabras y utilice un ciclo `for (const palabra of palabras)` para construir un diccionario con el número de apariciones de cada palabra.',
     relevanceComment:
       'Usa diccionario[palabra] = (diccionario[palabra] ?? 0) + 1 en cada iteración del for...of.',
-    exerciseStarterCode: `function contarFrecuenciaPalabras(parrafo) {
-  const palabras = parrafo
-    .toLowerCase()
-    .replace(/[.,;:]/g, '')
-    .split(/\\s+/)
-    .filter(Boolean);
-
-  const frecuencias = {};
-  for (const palabra of palabras) {
-    frecuencias[palabra] = (frecuencias[palabra] ?? 0) + 1;
-  }
-
-  return frecuencias;
-}
-
-console.log(
-  contarFrecuenciaPalabras('JavaScript es rápido, JavaScript es versátil y SENA enseña JavaScript.')
-);`,
+    exerciseStarterCode: '',
     exerciseSolution: `function contarFrecuenciaPalabras(parrafo) {
   const palabras = parrafo
     .toLowerCase()

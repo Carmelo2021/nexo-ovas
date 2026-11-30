@@ -3,11 +3,9 @@ import {
   GraphNode,
   GraphRegion,
   InstructorCredentials,
-  Learner,
   LessonBlock,
   OVA,
-  ReminderTemplate,
-  SentReminderLog,
+  UserDocument,
 } from '../types/ova';
 import {
   EXERCISES_JS_101,
@@ -25,14 +23,49 @@ import {
   EXERCISES_JS_303,
 } from './exercisesOva3';
 
-export const DEFAULT_INSTRUCTOR: InstructorCredentials = {
-  username: 'instructor.sena',
-  password: 'sena2026',
-  instructorName: 'Ing. Carlos Andrés Mendoza',
-  centerName: 'Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)',
-  regionalName: 'Regional Distrito Capital — SENA',
-  email: 'cmendoza@sena.edu.co',
-};
+export const INITIAL_USERS: UserDocument[] = [
+  {
+    id: 'usr-sysadmin',
+    username: 'sysadmin',
+    password: 'admin2026',
+    role: 'sysadmin',
+    isActive: true,
+    instructorName: 'SysAdmin · Administración General',
+    centerName: 'Dirección General · Red de Conocimiento de Informática',
+    regionalName: 'Nacional — SENA',
+    email: 'sysadmin@sena.edu.co',
+    specialty: 'Administración Global de Plataforma, OVAs y Cerebros Karpathy',
+    createdAt: '2026-11-01',
+  },
+  {
+    id: 'usr-inst-1',
+    username: 'instructor.sena',
+    password: 'sena2026',
+    role: 'instructor',
+    isActive: true,
+    instructorName: 'Ing. Carlos Andrés Mendoza',
+    centerName: 'Centro de Electricidad, Electrónica y Telecomunicaciones (CEET)',
+    regionalName: 'Regional Distrito Capital — SENA',
+    email: 'cmendoza@sena.edu.co',
+    specialty: 'Ingeniería de Software, JavaScript ECMAScript y Arquitecturas Web',
+    createdAt: '2026-11-01',
+  },
+  {
+    id: 'usr-inst-2',
+    username: 'elena.torres',
+    password: 'sena2026',
+    role: 'instructor',
+    isActive: true,
+    instructorName: 'Ing. Elena Sofía Torres',
+    centerName: 'Centro de Servicios y Gestión Empresarial',
+    regionalName: 'Regional Antioquia — SENA',
+    email: 'etorres@sena.edu.co',
+    specialty: 'Algoritmia, Bases de Datos NoSQL y Arquitectura Backend',
+    createdAt: '2026-11-10',
+  },
+];
+
+export const DEFAULT_INSTRUCTOR: InstructorCredentials = INITIAL_USERS[1];
 
 // ============================================================================
 // OVA 1: GENERALIDADES, SINTAXIS, TIPOS DE VARIABLES Y TIPOS DE DATOS
@@ -1178,9 +1211,10 @@ export const INITIAL_EDGES: GraphEdge[] = [
 export const INITIAL_OVAS: OVA[] = [
   {
     id: 'ova-js-1',
+    ownerId: 'usr-inst-1',
+    authorName: 'Ing. Carlos Andrés Mendoza',
     code: 'OVA-JS-220501096-01',
     title: 'JavaScript I: Generalidades, Sintaxis, Tipos de Variables y Tipos de Datos',
-    fichaCode: '2874512',
     programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
     competence: '220501096 · Desarrollar la solución de software de acuerdo con el diseño y metodologías de desarrollo',
     learningOutcome: 'RAP 01 · Codificar algoritmos en JavaScript aplicando estándares de sintaxis ECMAScript, ámbito de variables y conversión segura de tipos de datos',
@@ -1223,16 +1257,6 @@ export const INITIAL_OVAS: OVA[] = [
             explanation: 'Toda expresión (ej. 5 + 3 o un ternario) se reduce a un valor; por eso puede incrustarse dentro de ${...}.',
           },
         ],
-        activity: {
-          id: 'act-js101',
-          title: 'Taller Práctico OVA 1: 15 Ejercicios Cortos y 30 de Desarrollo Ejecutados en Snippet',
-          evidenceCode: 'GA7-220501096-JS1-EV01',
-          evidenceType: 'Conocimiento',
-          instructions:
-            'Resuelve y ejecuta directamente en los snippets interactivos los 5 ejercicios propuestos cortos y los 10 ejercicios para desarrollar de cada uno de los 3 tópicos del OVA 1.',
-          dueDate: '2026-11-28',
-          deliverableFormat: 'Repositorio GitHub con archivos .js ejecutables en modo estricto',
-        },
       },
       {
         id: 'les-js-102',
@@ -1291,9 +1315,10 @@ export const INITIAL_OVAS: OVA[] = [
   },
   {
     id: 'ova-js-2',
+    ownerId: 'usr-inst-1',
+    authorName: 'Ing. Carlos Andrés Mendoza',
     code: 'OVA-JS-220501096-02',
     title: 'JavaScript II: Estructuras de Control, Diagramas de Flujo y Ejercicios Resueltos',
-    fichaCode: '2874512',
     programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
     competence: '220501096 · Desarrollar la solución de software de acuerdo con el diseño y metodologías de desarrollo',
     learningOutcome: 'RAP 02 · Implementar lógica algorítmica mediante estructuras condicionales, ciclos repetitivos y manejo de excepciones en JavaScript',
@@ -1348,16 +1373,6 @@ export const INITIAL_OVAS: OVA[] = [
             explanation: 'Todo número compuesto n posee al menos un factor primo menor o igual a √n.',
           },
         ],
-        activity: {
-          id: 'act-js202',
-          title: 'Evidencia de Desempeño: 45 Algoritmos Ejecutables de Control de Flujo y Excepciones',
-          evidenceCode: 'GA7-220501096-JS2-EV01',
-          evidenceType: 'Desempeño',
-          instructions:
-            'Resuelve en los snippets ejecutables los 5 ejercicios cortos y 10 ejercicios para desarrollar de Condicionales, Ciclos y Excepciones (45 ejercicios en total del OVA 2).',
-          dueDate: '2026-11-30',
-          deliverableFormat: 'Repositorio Git con scripts .js y pruebas de consola',
-        },
       },
       {
         id: 'les-js-203',
@@ -1386,9 +1401,10 @@ export const INITIAL_OVAS: OVA[] = [
   },
   {
     id: 'ova-js-3',
+    ownerId: 'usr-inst-1',
+    authorName: 'Ing. Carlos Andrés Mendoza',
     code: 'OVA-JS-220501096-03',
     title: 'JavaScript III: Arreglos y Objetos con Gráficos Interactivos y Microanimaciones',
-    fichaCode: '2874512',
     programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
     competence: '220501096 · Desarrollar la solución de software de acuerdo con el diseño y metodologías de desarrollo',
     learningOutcome: 'RAP 03 · Manipular colecciones de datos mediante arreglos, programación funcional (map, filter, reduce) y objetos clave-valor en JavaScript',
@@ -1462,119 +1478,7 @@ export const INITIAL_OVAS: OVA[] = [
             explanation: 'Object.entries(obj) convierte el objeto en un arreglo de pares [clave, valor], y Object.fromEntries() vuelve a ensamblar el objeto resultante.',
           },
         ],
-        activity: {
-          id: 'act-js303',
-          title: 'Evidencia de Producto: 45 Ejercicios Ejecutables de Arreglos, Programación Funcional y Objetos',
-          evidenceCode: 'GA7-220501096-JS3-EV02',
-          evidenceType: 'Producto',
-          instructions:
-            'Desarrolla y prueba en los snippets interactivos los 5 ejercicios cortos y 10 ejercicios de desarrollo de cada tópico del OVA 3 (45 ejercicios en total).',
-          dueDate: '2026-12-04',
-          deliverableFormat: 'Repositorio GitHub + archivo .js documentado',
-        },
       },
     ],
-  },
-];
-
-export const INITIAL_LEARNERS: Learner[] = [
-  {
-    id: 'apr-1',
-    documentNumber: '1032489120',
-    name: 'Valentina Rojas Castellanos',
-    email: 'vrojas287@soy.sena.edu.co',
-    phone: '573142894011',
-    fichaCode: '2874512',
-    programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
-    progressByOva: {
-      'ova-js-1': {
-        ovaId: 'ova-js-1',
-        completedLessonIds: ['les-js-101', 'les-js-102'],
-        quizScores: { 'les-js-101': 100, 'les-js-102': 100 },
-        submissions: {
-          'les-js-101': {
-            lessonId: 'les-js-101',
-            activityId: 'act-js101',
-            status: 'submitted',
-            submittedAt: '2026-11-25',
-            deliveryLinkOrNote: 'https://github.com/vrojas-sena/js-fundamentos-sena',
-            score: 98,
-          },
-        },
-        lastAccessedAt: '2026-11-25 17:45',
-      },
-    },
-  },
-  {
-    id: 'apr-2',
-    documentNumber: '1019045782',
-    name: 'Mateo Hernández Quiroga',
-    email: 'mhernandez19@soy.sena.edu.co',
-    phone: '573108451290',
-    fichaCode: '2874512',
-    programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
-    progressByOva: {},
-  },
-  {
-    id: 'apr-3',
-    documentNumber: '1000784319',
-    name: 'Laura Sofía Pineda Gómez',
-    email: 'lspineda@soy.sena.edu.co',
-    phone: '573214908821',
-    fichaCode: '2874512',
-    programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
-    progressByOva: {},
-  },
-];
-
-export const INITIAL_REMINDER_TEMPLATES: ReminderTemplate[] = [
-  {
-    id: 'tpl-wa-upcoming',
-    name: 'Recordatorio Preventivo WhatsApp (Evidencia JavaScript Próxima)',
-    channel: 'whatsapp',
-    urgency: 'upcoming',
-    subject: 'Recordatorio de Evidencia JavaScript — Ficha {{ficha}}',
-    bodyTemplate:
-      'Hola {{aprendiz}}, cordial saludo desde formación SENA (Ficha {{ficha}}). Te recuerdo que la evidencia "{{evidencia}}" del OVA "{{ova}}" tiene fecha límite de entrega el {{fecha_limite}}. ¡Muchos éxitos con tus ejercicios de JavaScript!',
-  },
-  {
-    id: 'tpl-wa-overdue',
-    name: 'Alerta Urgente WhatsApp (Plan de Mejoramiento / Evidencia Vencida)',
-    channel: 'whatsapp',
-    urgency: 'overdue',
-    subject: 'Evidencia Pendiente de Entrega — Ficha {{ficha}}',
-    bodyTemplate:
-      'Hola {{aprendiz}} (Ficha {{ficha}}). Notamos que la evidencia "{{evidencia}}" correspondiente al OVA "{{ova}}" figura pendiente de envío. Por favor registra tu entrega en el portal.',
-  },
-  {
-    id: 'tpl-mail-formal',
-    name: 'Notificación Institucional por Correo (@soy.sena.edu.co)',
-    channel: 'email',
-    urgency: 'upcoming',
-    subject: '[SENA Ficha {{ficha}}] Recordatorio de Entrega: {{evidencia}}',
-    bodyTemplate: `Estimado(a) aprendiz {{aprendiz}},
-
-Te recordamos el compromiso académico correspondiente al Objeto Virtual de Aprendizaje "{{ova}}":
-• Ficha: {{ficha}}
-• Evidencia: {{evidencia}}
-• Fecha límite: {{fecha_limite}}
-
-Cordialmente,
-Instructor SENA`,
-  },
-];
-
-export const INITIAL_SENT_REMINDERS: SentReminderLog[] = [
-  {
-    id: 'log-1',
-    learnerId: 'apr-2',
-    learnerName: 'Mateo Hernández Quiroga',
-    fichaCode: '2874512',
-    ovaTitle: 'JavaScript I: Generalidades, Sintaxis, Tipos de Variables y Tipos de Datos',
-    activityTitle: 'Taller Práctico OVA 1: 15 Ejercicios Cortos y 30 de Desarrollo Ejecutados en Snippet',
-    channel: 'whatsapp',
-    sentAt: '2026-11-25 09:15',
-    messagePreview:
-      'Hola Mateo Hernández Quiroga, te recuerdo que la evidencia GA7-220501096-JS1-EV01 vence el 2026-11-28...',
   },
 ];

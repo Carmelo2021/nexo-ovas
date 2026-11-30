@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análisis y Propuesta Editorial de Lectura, Snippets y PDF — NexoOVA Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --bg-page: #f4f3ee;
+      --bg-card: #ffffff;
+      --text-primary: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #64748b;
+      --accent-indigo: #4f46e5;
+      --accent-terracotta: #d94e34;
+      --accent-emerald: #059669;
+      --border-subtle: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 36px 24px 80px;
+    }
+
+    /* Header */
+    .hero-header {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 36px 40px;
+      margin-bottom: 32px;
+      border: 1px solid #1e293b;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(79, 70, 229, 0.25);
+      color: #c7d2fe;
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      margin-bottom: 14px;
+    }
+
+    .hero-header h1 {
+      font-family: var(--font-display);
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 12px;
+    }
+
+    .hero-header p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 14.5px;
+      max-width: 880px;
+      line-height: 1.7;
+    }
+
+    /* Diagnostic Grid */
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      margin: 36px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-bottom: 36px;
+    }
+
+    .diag-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+
+    .diag-card h3 {
+      font-size: 15px;
+      margin: 0 0 10px;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .diag-card p {
+      font-size: 13.5px;
+      color: #475569;
+      margin: 0 0 10px;
+      line-height: 1.65;
+    }
+
+    .metric-compare {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metric-bad {
+      color: #be123c;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .metric-good {
+      color: #047857;
+      font-weight: 600;
+      display: block;
+    }
+
+    /* Before vs After Split Comparison */
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .comparison-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-box {
+      background: var(--bg-card);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid var(--border-subtle);
+    }
+
+    .panel-box.after {
+      border-color: #4f46e5;
+      box-shadow: 0 14px 34px rgba(79, 70, 229, 0.1);
+    }
+
+    .panel-header {
+      padding: 14px 22px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-header.before-hdr {
+      background: #fff1f2;
+      color: #9f1239;
+      border-bottom-color: #fecdd3;
+    }
+
+    .panel-header.after-hdr {
+      background: #eef2ff;
+      color: #3730a3;
+      border-bottom-color: #c7d2fe;
+    }
+
+    /* BEFORE STYLE (Simulating the previous dense layout) */
+    .before-content {
+      padding: 20px;
+      font-size: 14px;
+      line-height: 1.52;
+      color: #334155;
+    }
+
+    .before-content h4 {
+      font-size: 15px;
+      margin: 0 0 6px;
+      color: #0f172a;
+    }
+
+    .before-content p {
+      margin: 4px 0; /* [&_p]:my-1 (4px!) - hard to see where a paragraph ends */
+    }
+
+    /* AFTER STYLE (Proposed Editorial Layout for NexoOVA Studio) */
+    .after-content {
+      padding: 28px 32px;
+      font-size: 15.5px;
+      line-height: 1.85;
+      color: #1e293b;
+    }
+
+    .after-content .section-heading {
+      font-family: var(--font-display);
+      font-size: 18.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 18px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #eef2ff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .after-content .section-heading::before {
+      content: "";
+      width: 6px;
+      height: 20px;
+      border-radius: 99px;
+      background: #4f46e5;
+      display: inline-block;
+    }
+
+    .after-content p {
+      margin: 0 0 1.25rem; /* 20px clear separation between paragraphs */
+      text-align: justify;
+      hyphens: auto;
+      letter-spacing: -0.005em;
+    }
+
+    .after-content p + p {
+      padding-top: 2px;
+    }
+
+    .after-content .editorial-list {
+      margin: 1.1rem 0 1.35rem;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .after-content .editorial-list li {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 3.5px solid #4f46e5;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14.5px;
+      line-height: 1.75;
+      text-align: left;
+    }
+
+    .after-content code.inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: #f1f5f9;
+      color: #312e81;
+      border: 1px solid #cbd5e1;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+
+    /* Table & Image Proposal inside OVA Content */
+    .ova-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 13.5px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    .ova-table th {
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 600;
+      text-align: left;
+      padding: 10px 14px;
+    }
+
+    .ova-table td {
+      padding: 10px 14px;
+      border-top: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .ova-table tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    /* Code & Snippet Comments Proposal (Light Gray Comments vs Code) */
+    .snippet-box {
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    .snippet-bar {
+      background: #111827;
+      padding: 10px 16px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #e2e8f0;
+    }
+
+    .snippet-code {
+      padding: 16px 18px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: #6ee7b7; /* Executable JS code in emerald */
+      white-space: pre-wrap;
+    }
+
+    .snippet-comment {
+      color: #94a3b8 !important; /* Light gray comments requested by user */
+      font-style: italic;
+    }
+
+    .snippet-placeholder {
+      color: #64748b;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. HERO HEADER -->
+    <header class="hero-header">
+      <div class="badge-pill">Propuesta Editorial y Técnica · NexoOVA Studio</div>
+      <h1>Rediseño de Legibilidad en OVAs, Snippets en Blanco con Comentarios en Gris Claro y Motor PDF Justificado</h1>
+      <p>
+        Este documento interactivo presenta el diagnóstico de los problemas visuales detectados en la lectura de las OVAs y en el generador de PDF, junto con la comparación lado a lado entre la vista anterior y la nueva arquitectura tipográfica aplicada al proyecto.
+      </p>
+    </header>
+
+    <!-- 2. DIAGNÓSTICO EN 4 PILARES -->
+    <h2 class="section-title">1. Diagnóstico de los 4 Puntos Críticos Detectados</h2>
+    <div class="diag-grid">
+      <div class="diag-card">
+        <h3>📖 A. Interlineado y Frontera entre Párrafos</h3>
+        <p>
+          En la versión anterior, los bloques de texto usaban <code>text-sm (14px)</code> con <code>[&_p]:my-1 (4px)</code>. Al haber solo 4 píxeles entre un párrafo y el siguiente, el ojo humano no distinguía dónde terminaba una idea y dónde empezaba la otra.
+        </p>
+        <div class="metric-compare">
+          <span class="metric-bad">❌ Antes: 14px · line-height 1.55 · margen párrafo 4px</span>
+          <span class="metric-good">✅ Propuesta: 15.5px · line-height 1.85 · margen 18px + justificado</span>
+        </div>
+      </div>
+
+      <div class="diag-card">
+        <h3>📄 B. PDF sin Justificar y con Overflow Horizontal</h3>
+        <p>
+          El motor PDF cortaba las líneas contando <code>86 caracteres fijos</code> sin medir el ancho real en puntos (<code>pt</code>) de las letras mayúsculas o en negrita, provocando que líneas anchas se salieran por el margen derecho y que el borde derecho quedara irregular.
+        </p>
+        <div class="metric-compare">
+          <span class="metric-bad">❌ Antes: Corte fijo 86 chars · Alineación izquierda irregular</span>
+          <span class="metric-good">✅ Propuesta: Medición exacta en pt (&le; 495pt) + Operador PDF Tw (Justificado)</span>
+        </div>
+      </div>
+
+      <div class="diag-card">
+        <h3>💻 C. Snippets Pre-Resueltos y Color de Comentarios</h3>
+        <p>
+          Los 135 snippets cargaban la solución dentro de <code>exerciseStarterCode</code> y pintaban todo el texto (incluyendo los comentarios <code>// ...</code>) del mismo color verde esmeralda.
+        </p>
+        <div class="metric-compare">
+          <span class="metric-bad">❌ Antes: Snippet con la respuesta puesta + comentarios verdes</span>
+          <span class="metric-good">✅ Propuesta: Snippet inicial en blanco + comentarios en gris claro (#94a3b8)</span>
+        </div>
+      </div>
+
+      <div class="diag-card">
+        <h3>🗂️ D. Tablas, Imágenes Pegadas y 100% Vanilla JS</h3>
+        <p>
+          El editor visual de las OVAs ahora incorpora creador de tablas HTML editables, soporte para pegar imágenes directamente con <code>Ctrl + V</code> (o subirlas) y limpieza total de referencias a TypeScript para mantener 100% coherencia con Vanilla JavaScript.
+        </p>
+        <div class="metric-compare">
+          <span class="metric-bad">❌ Antes: Sin botón de tablas ni pegado de imágenes del portapapeles</span>
+          <span class="metric-good">✅ Propuesta: + Tabla interactiva y + Imagen / Ctrl+V directo en el editor</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. COMPARATIVA VISUAL LADO A LADO: ANTES VS DESPUÉS -->
+    <h2 class="section-title">2. Comparativa Visual Directa: Contenido de una Lección OVA (Antes vs. Propuesta)</h2>
+    <div class="comparison-grid">
+      <!-- COLUMNA IZQUIERDA: ANTES -->
+      <div class="panel-box">
+        <div class="panel-header before-hdr">
+          <span>❌ ESTADO ANTERIOR (Interlineado bajo · Párrafos pegados · 14px)</span>
+          <span>Difícil escaneo visual</span>
+        </div>
+        <div class="before-content">
+          <h4>1. Naturaleza Histórica, Estandarización ECMAScript y Arquitectura JIT</h4>
+          <p>
+            Creado originalmente en 1995 por <strong>Brendan Eich</strong> en Netscape y estandarizado desde 1997 por <strong>Ecma International</strong> bajo la especificación técnica <strong>ECMA-262 (ECMAScript)</strong>, JavaScript ha evolucionado desde un lenguaje de scripting ligero para el navegador hasta convertirse en la columna vertebral del desarrollo de software moderno (Frontend Web, Backend con Node.js/Deno/Bun, aplicaciones móviles híbridas y servicios Cloud Serverless).
+          </p>
+          <p>
+            A diferencia de la creencia popular de que JavaScript es un lenguaje "puramente interpretado línea por línea", los motores industriales modernos como <strong>V8</strong> (Google Chrome y Node.js), <strong>SpiderMonkey</strong> (Mozilla Firefox) y <strong>JavaScriptCore</strong> (Apple Safari) implementan una arquitectura híbrida de <strong>Compilación Justo a Tiempo (JIT — Just-In-Time Compilation)</strong> en múltiples etapas:
+          </p>
+          <p>
+            1. <strong>Análisis Léxico y Sintáctico (Parser → AST):</strong> El código fuente se descompila en tokens léxicos y se transforma en un Árbol de Sintaxis Abstracta (AST), verificando en esta fase previa cualquier error gramatical (SyntaxError) antes de ejecutar una sola instrucción.
+            2. <strong>Intérprete de Bytecode (Ignition en V8):</strong> El AST se traduce rápidamente a bytecode intermedio para arrancar la ejecución con latencia mínima.
+            3. <strong>Compilador Optimizador (TurboFan / Maglev en V8):</strong> Mientras el programa corre, un profiler identifica las funciones "calientes" (hot functions) que se invocan repetidamente y las compila directamente a código máquina nativo optimizado.
+          </p>
+
+          <div class="snippet-box">
+            <div class="snippet-bar">
+              <span>❌ Snippet Anterior (Aparecía con la respuesta y comentarios en verde)</span>
+            </div>
+            <div class="snippet-code">// 1. Declaramos las constantes de entrada (comentario también en verde)
+const precioBase = 250000;
+const tasaIva = 0.19;
+const totalConIva = precioBase * (1 + tasaIva);
+console.log("Total:", totalConIva);</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: PROPUESTA -->
+      <div class="panel-box after">
+        <div class="panel-header after-hdr">
+          <span>✅ PROPUESTA EDITORIAL (Interlineado 1.85 · Párrafos Separados · Listas Claras)</span>
+          <span>Lectura descansada y estructurada</span>
+        </div>
+        <div class="after-content">
+          <div class="section-heading">
+            1. Naturaleza Histórica, Estandarización ECMAScript y Arquitectura JIT
+          </div>
+
+          <p>
+            Creado originalmente en 1995 por <strong>Brendan Eich</strong> en Netscape y estandarizado desde 1997 por <strong>Ecma International</strong> bajo la especificación técnica <strong>ECMA-262 (ECMAScript)</strong>, JavaScript ha evolucionado desde un lenguaje de scripting ligero para el navegador hasta convertirse en la columna vertebral del desarrollo de software moderno (Frontend Web, Backend con Node.js/Deno/Bun, aplicaciones móviles híbridas y servicios Cloud Serverless).
+          </p>
+
+          <p>
+            A diferencia de la creencia popular de que JavaScript es un lenguaje «puramente interpretado línea por línea», los motores industriales modernos como <strong>V8</strong> (Google Chrome y Node.js), <strong>SpiderMonkey</strong> (Mozilla Firefox) y <strong>JavaScriptCore</strong> (Apple Safari) implementan una arquitectura híbrida de <strong>Compilación Justo a Tiempo (JIT — Just-In-Time Compilation)</strong> en múltiples etapas claramente diferenciadas:
+          </p>
+
+          <ul class="editorial-list">
+            <li>
+              <strong>1. Análisis Léxico y Sintáctico (Parser → AST):</strong> El código fuente se descompila en <em>tokens</em> léxicos y se transforma en un <strong>Árbol de Sintaxis Abstracta (AST)</strong>, verificando en esta fase previa cualquier error gramatical (<code class="inline-code">SyntaxError</code>) antes de ejecutar una sola instrucción.
+            </li>
+            <li>
+              <strong>2. Intérprete de Bytecode (Ignition en V8):</strong> El AST se traduce rápidamente a <em>bytecode</em> intermedio para arrancar la ejecución con latencia mínima.
+            </li>
+            <li>
+              <strong>3. Compilador Optimizador (TurboFan / Maglev en V8):</strong> Mientras el programa corre, un <em>profiler</em> identifica las funciones «calientes» (<em>hot functions</em>) que se invocan repetidamente y las compila directamente a <strong>código máquina nativo optimizado</strong>.
+            </li>
+          </ul>
+
+          <!-- Ejemplo de Tabla Comparativa creada con el nuevo botón + Tabla del Editor -->
+          <table class="ova-table">
+            <thead>
+              <tr>
+                <th>Etapa del Motor V8</th>
+                <th>Componente Interno</th>
+                <th>Salida Generada</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Parsing</strong></td>
+                <td>Parser Léxico / Sintáctico</td>
+                <td>Árbol AST validado sin errores de sintaxis</td>
+              </tr>
+              <tr>
+                <td><strong>2. Interpretación</strong></td>
+                <td>Ignition</td>
+                <td>Bytecode portable de arranque rápido</td>
+              </tr>
+              <tr>
+                <td><strong>3. Optimización JIT</strong></td>
+                <td>TurboFan / Maglev</td>
+                <td>Código máquina nativo (x86_64 / ARM64)</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Snippet en blanco inicialmente y Solución con comentarios en gris claro -->
+          <div class="snippet-box">
+            <div class="snippet-bar">
+              <span>✅ 1. Editor del Estudiante (Inicialmente en Blanco, sin la respuesta)</span>
+              <span style="color:#34d399;">▶ Ejecutar Código</span>
+            </div>
+            <div class="snippet-code"><span class="snippet-placeholder">// Escribe tu solución en Vanilla JavaScript aquí y pulsa "Ejecutar Código"...</span>
+
+</div>
+          </div>
+
+          <div class="snippet-box" style="margin-top:12px;">
+            <div class="snippet-bar">
+              <span>✅ 2. Vista «Ver Solución Oficial Paso a Paso» (Comentarios en Gris Claro #94a3b8)</span>
+              <span style="color:#94a3b8;">Comentarios diferenciados del código</span>
+            </div>
+            <div class="snippet-code"><span class="snippet-comment">// 1. Declaramos las constantes de entrada en Vanilla JavaScript (comentario en gris claro)</span>
+const precioBase = 250000;
+const tasaIva = 0.19;
+
+<span class="snippet-comment">// 2. Calculamos el total aplicando la fórmula aritmética</span>
+const totalConIva = precioBase * (1 + tasaIva);
+console.log("Total con IVA:", totalConIva);</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

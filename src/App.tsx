@@ -1,11 +1,18 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
-  Eye,
+  Crown,
+  Database,
   Lock,
   LogOut,
-  Printer,
   RotateCcw,
-  ShieldCheck,
   UserCheck,
 } from 'lucide-react';
 import { InstructorLoginModal } from './components/InstructorLoginModal';
@@ -15,6 +22,30 @@ import {
   ensureLessonBlocks,
   ensureNodeBlocks,
 } from './components/NotionLessonBlocks';
+import {
+  DEFAULT_INSTRUCTOR,
+  INITIAL_EDGES,
+  INITIAL_NODES,
+  INITIAL_OVAS,
+  INITIAL_REGIONS,
+  INITIAL_USERS,
+} from './data/initialData';
+import {
+  GraphEdge,
+  GraphNode,
+  GraphRegion,
+  Lesson,
+  OVA,
+  UserDocument,
+} from './types/ova';
+import {
+  canUserAccessDocument,
+  fetchBootstrapFromMongoAtlas,
+  MongoAtlasConnectionStatus,
+  NOSQL_COLLECTION_KEYS,
+  resetSeedInMongoAtlas,
+  syncCollectionsToMongoAtlas,
+} from './utils/noSqlDocumentStore';
 
 const KarpathyBrainStudio = lazy(() =>
   import('./components/KarpathyBrainStudio').then((m) => ({
@@ -24,11 +55,6 @@ const KarpathyBrainStudio = lazy(() =>
 const KnowledgeGraphCanvas = lazy(() =>
   import('./components/KnowledgeGraphCanvas').then((m) => ({
     default: m.KnowledgeGraphCanvas,
-  }))
-);
-const LearnerProgressAndReminders = lazy(() =>
-  import('./components/LearnerProgressAndReminders').then((m) => ({
-    default: m.LearnerProgressAndReminders,
   }))
 );
 const MobileAppShell = lazy(() =>
@@ -51,37 +77,21 @@ const PublicLearnerPortal = lazy(() =>
     default: m.PublicLearnerPortal,
   }))
 );
-import {
-  DEFAULT_INSTRUCTOR,
-  INITIAL_EDGES,
-  INITIAL_LEARNERS,
-  INITIAL_NODES,
-  INITIAL_OVAS,
-  INITIAL_REGIONS,
-  INITIAL_REMINDER_TEMPLATES,
-  INITIAL_SENT_REMINDERS,
-} from './data/initialData';
-import {
-  GraphEdge,
-  GraphNode,
-  GraphRegion,
-  Learner,
-  Lesson,
-  OVA,
-  SentReminderLog,
-} from './types/ova';
+const UserManagementView = lazy(() =>
+  import('./components/UserManagementView').then((m) => ({
+    default: m.UserManagementView,
+  }))
+);
 
-type InstructorTab = 'graph' | 'ovas' | 'brain' | 'learners' | 'reminders';
-type PublicSection = 'catalog' | 'evidences' | 'progress';
+type InstructorTab = 'graph' | 'ovas' | 'brain' | 'users';
 
 const STORAGE_KEYS = {
+  USERS: 'nexoova_nosql_users_v2',
+  ACTIVE_USER_ID: 'nexoova_nosql_active_user_id_v2',
   NODES: 'nexoova_sena_nodes_v4_js_135ex',
   EDGES: 'nexoova_sena_edges_v4_js_135ex',
   REGIONS: 'nexoova_sena_regions_v4_js_135ex',
   OVAS: 'nexoova_sena_ovas_v4_js_135ex',
-  LEARNERS: 'nexoova_sena_learners_v4_js_135ex',
-  LOGS: 'nexoova_sena_logs_v4_js_135ex',
-  AUTH: 'nexoova_sena_instructor_auth_v1',
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -95,27 +105,40 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
-  // Exclusive Instructor Authentication State
-  const [isInstructorAuth, setIsInstructorAuth] = useState<boolean>(() =>
-    loadFromStorage(STORAGE_KEYS.AUTH, false)
+  // NoSQL `users` Collection (SysAdmin + Instructors)
+  const [users, setUsers] = useState<UserDocument[]>(() =>
+    loadFromStorage(STORAGE_KEYS.USERS, INITIAL_USERS)
   );
+
+  const [activeUserId, setActiveUserId] = useState<string | null>(() =>
+    loadFromStorage<string | null>(STORAGE_KEYS.ACTIVE_USER_ID, null)
+  );
+
+  const currentUser = useMemo(
+    () =>
+      users.find((u) => u.id === activeUserId && u.isActive) ?? null,
+    [users, activeUserId]
+  );
+
+  const isInstructorAuth = Boolean(currentUser);
   const [showLoginModal, setShowLoginModal] = useState<boolean>(false);
 
-  // Workspace Mode: when Instructor is logged in, they can work in 'instructor' mode or preview 'public_learner' mode.
-  // When not logged in, only 'public_learner' mode is accessible.
   const [workspaceMode, setWorkspaceMode] = useState<
     'instructor' | 'public_learner'
-  >(() => (loadFromStorage(STORAGE_KEYS.AUTH, false) ? 'instructor' : 'public_learner'));
+  >(() =>
+    loadFromStorage<string | null>(STORAGE_KEYS.ACTIVE_USER_ID, null)
+      ? 'instructor'
+      : 'public_learner'
+  );
 
   const [instructorTab, setInstructorTab] = useState<InstructorTab>('graph');
-  const [publicSection, setPublicSection] = useState<PublicSection>('catalog');
 
-  // Temporary Minimalist Landing Page state & deep-linking
+  // Minimalist Landing Page state & deep-linking
   const [showLandingPage, setShowLandingPage] = useState<boolean>(true);
   const [deepLinkOvaId, setDeepLinkOvaId] = useState<string | null>(null);
   const [deepLinkLessonId, setDeepLinkLessonId] = useState<string | null>(null);
 
-  // Mobile App Version State (Auto-enabled on mobile screens / Android APK WebView, or toggled from header)
+  // Mobile App Version State
   const [isMobileAppMode, setIsMobileAppMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
@@ -123,7 +146,7 @@ export default function App() {
     return window.innerWidth < 768 || navigator.userAgent.includes('wv');
   });
 
-  // Core Reactive Persistent State
+  // Core Reactive Persistent NoSQL Collections
   const [nodes, setNodes] = useState<GraphNode[]>(() => {
     const loaded = loadFromStorage(STORAGE_KEYS.NODES, INITIAL_NODES);
     return loaded.map((node) => {
@@ -144,6 +167,7 @@ export default function App() {
       };
     });
   });
+
   const [edges, setEdges] = useState<GraphEdge[]>(() =>
     loadFromStorage(STORAGE_KEYS.EDGES, INITIAL_EDGES)
   );
@@ -152,11 +176,13 @@ export default function App() {
   );
   const [ovas, setOvas] = useState<OVA[]>(() => {
     const loaded = loadFromStorage(STORAGE_KEYS.OVAS, INITIAL_OVAS);
-    // Hydrate any stored lessons that predate Notion blocks with seed blocks or auto-parsed blocks
     return loaded.map((ova) => {
       const seedOva = INITIAL_OVAS.find((s) => s.id === ova.id);
       return {
         ...ova,
+        ownerId: ova.ownerId ?? seedOva?.ownerId ?? 'usr-inst-1',
+        authorName:
+          ova.authorName ?? seedOva?.authorName ?? 'Ing. Carlos Andrés Mendoza',
         lessons: ova.lessons.map((lesson) => {
           if (lesson.blocks && lesson.blocks.length > 0) return lesson;
           const seedLesson = seedOva?.lessons.find((sl) => sl.id === lesson.id);
@@ -175,28 +201,136 @@ export default function App() {
       };
     });
   });
-  const [learners, setLearners] = useState<Learner[]>(() =>
-    loadFromStorage(STORAGE_KEYS.LEARNERS, INITIAL_LEARNERS)
-  );
-  const [sentLogs, setSentLogs] = useState<SentReminderLog[]>(() =>
-    loadFromStorage(STORAGE_KEYS.LOGS, INITIAL_SENT_REMINDERS)
-  );
-
-  // Active Learner in Public View
-  const [activeLearnerId, setActiveLearnerId] = useState<string>(
-    INITIAL_LEARNERS[0].id
-  );
 
   // Printable PDF Study Guide Modal state
   const [printGuideOvaId, setPrintGuideOvaId] = useState<string | null>(null);
 
-  // Debounced localStorage persistence (350ms) so 60fps canvas dragging and rich-text typing never block the main thread
+  // MongoDB Atlas Cloud Persistence Status
+  const [mongoStatus, setMongoStatus] = useState<MongoAtlasConnectionStatus>({
+    connected: false,
+  });
+  const isMongoHydratedRef = useRef<boolean>(false);
+
+  // Initial Bootstrap from MongoDB Atlas
+  useEffect(() => {
+    let cancelled = false;
+    fetchBootstrapFromMongoAtlas().then((boot) => {
+      if (cancelled) return;
+      if (boot.connected) {
+        if (boot.users && boot.users.length > 0) setUsers(boot.users);
+        if (boot.ovas && boot.ovas.length > 0) setOvas(boot.ovas);
+        if (boot.regions && boot.regions.length > 0) setRegions(boot.regions);
+        if (boot.nodes && boot.nodes.length > 0) setNodes(boot.nodes);
+        if (boot.edges && boot.edges.length > 0) setEdges(boot.edges);
+        if (boot.brainZones && boot.brainZones.length > 0) {
+          try {
+            localStorage.setItem(
+              NOSQL_COLLECTION_KEYS.BRAIN_ZONES,
+              JSON.stringify(boot.brainZones)
+            );
+          } catch {
+            // ignore
+          }
+        }
+        if (boot.brainNodes && boot.brainNodes.length > 0) {
+          try {
+            localStorage.setItem(
+              NOSQL_COLLECTION_KEYS.BRAIN_NODES,
+              JSON.stringify(boot.brainNodes)
+            );
+          } catch {
+            // ignore
+          }
+        }
+        if (boot.brainEdges && boot.brainEdges.length > 0) {
+          try {
+            localStorage.setItem(
+              NOSQL_COLLECTION_KEYS.BRAIN_EDGES,
+              JSON.stringify(boot.brainEdges)
+            );
+          } catch {
+            // ignore
+          }
+        }
+        setMongoStatus({
+          connected: true,
+          database: boot.database,
+          maskedCluster: boot.maskedCluster,
+          lastSyncedAt: new Date().toISOString(),
+        });
+      } else {
+        setMongoStatus({
+          connected: false,
+          error: boot.error,
+        });
+      }
+      isMongoHydratedRef.current = true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleForceMongoSync = useCallback(async () => {
+    setMongoStatus((prev) => ({ ...prev, syncing: true }));
+    const res = await syncCollectionsToMongoAtlas({
+      users,
+      ovas,
+      regions,
+      nodes,
+      edges,
+    });
+    setMongoStatus({ ...res, syncing: false });
+  }, [users, ovas, regions, nodes, edges]);
+
+  // Automatic debounced sync to MongoDB Atlas (700ms) whenever users, ovas, regions, nodes, or edges change
+  useEffect(() => {
+    if (!isMongoHydratedRef.current) return;
+    const timer = window.setTimeout(() => {
+      syncCollectionsToMongoAtlas({
+        users,
+        ovas,
+        regions,
+        nodes,
+        edges,
+      }).then((res) => {
+        if (res.connected) {
+          setMongoStatus(res);
+        }
+      });
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [users, ovas, regions, nodes, edges]);
+
+  // Debounced localStorage persistence (350ms)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      } catch {
+        // ignore
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [users]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.ACTIVE_USER_ID,
+        JSON.stringify(activeUserId)
+      );
+    } catch {
+      // ignore
+    }
+  }, [activeUserId]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEYS.NODES, JSON.stringify(nodes));
       } catch {
-        // ignore storage quota errors
+        // ignore
       }
     }, 350);
     return () => window.clearTimeout(timer);
@@ -235,42 +369,136 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [ovas]);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEYS.LEARNERS, JSON.stringify(learners));
-      } catch {
-        // ignore
-      }
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [learners]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(sentLogs));
-      } catch {
-        // ignore
-      }
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [sentLogs]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEYS.AUTH,
-        JSON.stringify(isInstructorAuth)
-      );
-    } catch {
-      // ignore
-    }
-  }, [isInstructorAuth]);
-
   const effectiveMode = isInstructorAuth ? workspaceMode : 'public_learner';
 
-  // Handler: Promote or Sync a Node from the Obsidian Graph Canvas into an OVA Lesson
+  // Scoped Documents for Authenticated User:
+  // - `sysadmin` accesses all OVAs, Nodes, Regions, Edges across all instructors.
+  // - `instructor` accesses their own OVAs, Nodes, Regions, Edges (`ownerId === currentUser.id`).
+  const scopedOvas = useMemo(() => {
+    if (!currentUser || currentUser.role === 'sysadmin') return ovas;
+    return ovas.filter((o) =>
+      canUserAccessDocument(currentUser, o.ownerId || 'usr-inst-1')
+    );
+  }, [ovas, currentUser]);
+
+  const scopedRegions = useMemo(() => {
+    if (!currentUser || currentUser.role === 'sysadmin') return regions;
+    return regions.filter((r) =>
+      canUserAccessDocument(currentUser, r.ownerId || 'usr-inst-1')
+    );
+  }, [regions, currentUser]);
+
+  const scopedNodes = useMemo(() => {
+    if (!currentUser || currentUser.role === 'sysadmin') return nodes;
+    return nodes.filter((n) =>
+      canUserAccessDocument(currentUser, n.ownerId || 'usr-inst-1')
+    );
+  }, [nodes, currentUser]);
+
+  const scopedEdges = useMemo(() => {
+    if (!currentUser || currentUser.role === 'sysadmin') return edges;
+    const nodeIds = new Set(scopedNodes.map((n) => n.id));
+    return edges.filter(
+      (e) => nodeIds.has(e.sourceId) && nodeIds.has(e.targetId)
+    );
+  }, [edges, scopedNodes, currentUser]);
+
+  // Scoped updaters so an instructor modifying their scoped slice merges cleanly into global state
+  const handleUpdateScopedOvas: React.Dispatch<React.SetStateAction<OVA[]>> = (
+    updater
+  ) => {
+    setOvas((prevAll) => {
+      if (!currentUser || currentUser.role === 'sysadmin') {
+        return typeof updater === 'function' ? updater(prevAll) : updater;
+      }
+      const prevMine = prevAll.filter((o) =>
+        canUserAccessDocument(currentUser, o.ownerId || 'usr-inst-1')
+      );
+      const prevOthers = prevAll.filter(
+        (o) => !canUserAccessDocument(currentUser, o.ownerId || 'usr-inst-1')
+      );
+      const nextMine = (
+        typeof updater === 'function' ? updater(prevMine) : updater
+      ).map((o) => ({
+        ...o,
+        ownerId: o.ownerId ?? currentUser.id,
+        authorName: o.authorName ?? currentUser.instructorName,
+      }));
+      return [...nextMine, ...prevOthers];
+    });
+  };
+
+  const handleUpdateScopedNodes: React.Dispatch<
+    React.SetStateAction<GraphNode[]>
+  > = (updater) => {
+    setNodes((prevAll) => {
+      if (!currentUser || currentUser.role === 'sysadmin') {
+        return typeof updater === 'function' ? updater(prevAll) : updater;
+      }
+      const prevMine = prevAll.filter((n) =>
+        canUserAccessDocument(currentUser, n.ownerId || 'usr-inst-1')
+      );
+      const prevOthers = prevAll.filter(
+        (n) => !canUserAccessDocument(currentUser, n.ownerId || 'usr-inst-1')
+      );
+      const nextMine = (
+        typeof updater === 'function' ? updater(prevMine) : updater
+      ).map((n) => ({
+        ...n,
+        ownerId: n.ownerId ?? currentUser.id,
+      }));
+      return [...nextMine, ...prevOthers];
+    });
+  };
+
+  const handleUpdateScopedRegions: React.Dispatch<
+    React.SetStateAction<GraphRegion[]>
+  > = (updater) => {
+    setRegions((prevAll) => {
+      if (!currentUser || currentUser.role === 'sysadmin') {
+        return typeof updater === 'function' ? updater(prevAll) : updater;
+      }
+      const prevMine = prevAll.filter((r) =>
+        canUserAccessDocument(currentUser, r.ownerId || 'usr-inst-1')
+      );
+      const prevOthers = prevAll.filter(
+        (r) => !canUserAccessDocument(currentUser, r.ownerId || 'usr-inst-1')
+      );
+      const nextMine = (
+        typeof updater === 'function' ? updater(prevMine) : updater
+      ).map((r) => ({
+        ...r,
+        ownerId: r.ownerId ?? currentUser.id,
+      }));
+      return [...nextMine, ...prevOthers];
+    });
+  };
+
+  const handleUpdateScopedEdges: React.Dispatch<
+    React.SetStateAction<GraphEdge[]>
+  > = (updater) => {
+    setEdges((prevAll) => {
+      if (!currentUser || currentUser.role === 'sysadmin') {
+        return typeof updater === 'function' ? updater(prevAll) : updater;
+      }
+      const nodeIds = new Set(scopedNodes.map((n) => n.id));
+      const prevMine = prevAll.filter(
+        (e) => nodeIds.has(e.sourceId) && nodeIds.has(e.targetId)
+      );
+      const prevOthers = prevAll.filter(
+        (e) => !(nodeIds.has(e.sourceId) && nodeIds.has(e.targetId))
+      );
+      const nextMine = (
+        typeof updater === 'function' ? updater(prevMine) : updater
+      ).map((e) => ({
+        ...e,
+        ownerId: e.ownerId ?? currentUser.id,
+      }));
+      return [...nextMine, ...prevOthers];
+    });
+  };
+
+  // Handler: Promote or Sync a Node from the Graph Canvas into an OVA Lesson
   const handlePromoteNodeToOva = (
     nodeId: string,
     ovaId: string,
@@ -304,28 +532,15 @@ export default function App() {
             mediaComment: node.mediaComment ?? node.content,
             linkedNodeIds: [node.id],
             quiz: node.quizQuestions ? [...node.quizQuestions] : [],
-            activity:
-              node.type === 'activity'
-                ? {
-                    id: `act-${Date.now()}`,
-                    title: node.title,
-                    evidenceCode: 'GA7-220501096-AA1-EV03',
-                    evidenceType: node.evidenceType ?? 'Producto',
-                    instructions: node.content,
-                    dueDate: node.dueDate ?? '2026-11-16',
-                    deliverableFormat: 'Repositorio Git o documento PDF',
-                  }
-                : undefined,
           };
 
           return {
             ...ova,
-            updatedAt: '2026-11-09',
+            updatedAt: new Date().toISOString().slice(0, 10),
             lessons: [...ova.lessons, createdLesson],
           };
         }
 
-        // Sync or Append into a specific target lesson (or first lesson if not specified)
         const targetLesson =
           ova.lessons.find((l) => l.id === targetSpecificLessonId) ??
           ova.lessons[0];
@@ -338,7 +553,6 @@ export default function App() {
 
         let nextBlocks;
         if (mode === 'sync_lesson' && hasBlocksFromThisNode) {
-          // Replace the blocks that belong to this node in place
           const firstIdx = existingBlocks.findIndex(
             (b) => b.sourceNodeId === node.id
           );
@@ -352,10 +566,8 @@ export default function App() {
           targetLesson.linkedNodeIds.length === 1 &&
           targetLesson.linkedNodeIds[0] === node.id
         ) {
-          // Lesson is exclusively backed by this node
           nextBlocks = [...nodeBlocks];
         } else {
-          // Append heading + node blocks
           const withoutOldFromNode = existingBlocks.filter(
             (b) => b.sourceNodeId !== node.id
           );
@@ -393,7 +605,7 @@ export default function App() {
 
         return {
           ...ova,
-          updatedAt: '2026-11-09',
+          updatedAt: new Date().toISOString().slice(0, 10),
           lessons: ova.lessons.map((l) =>
             l.id === targetLesson.id ? updatedLesson : l
           ),
@@ -409,140 +621,20 @@ export default function App() {
               researchStatus: 'in_ova',
               linkedOvaId: ovaId,
               linkedLessonId: resolvedLessonId,
-              updatedAt: '2026-11-09',
+              updatedAt: new Date().toISOString().slice(0, 10),
             }
           : n
       )
     );
   };
 
-  // Learner Interactions in Public Portal (Synchronized in Real Time with Instructor Matrix)
-  const handleToggleLessonCompleted = (
-    learnerId: string,
-    ovaId: string,
-    lessonId: string
-  ) => {
-    setLearners((prev) =>
-      prev.map((learner) => {
-        if (learner.id !== learnerId) return learner;
-        const currentProg = learner.progressByOva[ovaId] ?? {
-          ovaId,
-          completedLessonIds: [],
-          quizScores: {},
-          submissions: {},
-          lastAccessedAt: '2026-11-09 08:50',
-        };
-        const exists = currentProg.completedLessonIds.includes(lessonId);
-        const nextCompleted = exists
-          ? currentProg.completedLessonIds.filter((id) => id !== lessonId)
-          : [...currentProg.completedLessonIds, lessonId];
-
-        return {
-          ...learner,
-          progressByOva: {
-            ...learner.progressByOva,
-            [ovaId]: {
-              ...currentProg,
-              completedLessonIds: nextCompleted,
-              lastAccessedAt: '2026-11-09 08:50',
-            },
-          },
-        };
-      })
-    );
-  };
-
-  const handleSubmitQuizScore = (
-    learnerId: string,
-    ovaId: string,
-    lessonId: string,
-    scorePct: number
-  ) => {
-    setLearners((prev) =>
-      prev.map((learner) => {
-        if (learner.id !== learnerId) return learner;
-        const currentProg = learner.progressByOva[ovaId] ?? {
-          ovaId,
-          completedLessonIds: [],
-          quizScores: {},
-          submissions: {},
-          lastAccessedAt: '2026-11-09 08:50',
-        };
-        const nextCompleted =
-          scorePct >= 70
-            ? Array.from(
-                new Set([...currentProg.completedLessonIds, lessonId])
-              )
-            : currentProg.completedLessonIds;
-
-        return {
-          ...learner,
-          progressByOva: {
-            ...learner.progressByOva,
-            [ovaId]: {
-              ...currentProg,
-              completedLessonIds: nextCompleted,
-              quizScores: {
-                ...currentProg.quizScores,
-                [lessonId]: scorePct,
-              },
-              lastAccessedAt: '2026-11-09 08:50',
-            },
-          },
-        };
-      })
-    );
-  };
-
-  const handleSubmitActivityEvidence = (
-    learnerId: string,
-    ovaId: string,
-    lessonId: string,
-    activityId: string,
-    deliveryLinkOrNote: string
-  ) => {
-    setLearners((prev) =>
-      prev.map((learner) => {
-        if (learner.id !== learnerId) return learner;
-        const currentProg = learner.progressByOva[ovaId] ?? {
-          ovaId,
-          completedLessonIds: [],
-          quizScores: {},
-          submissions: {},
-          lastAccessedAt: '2026-11-09 08:50',
-        };
-
-        return {
-          ...learner,
-          progressByOva: {
-            ...learner.progressByOva,
-            [ovaId]: {
-              ...currentProg,
-              submissions: {
-                ...currentProg.submissions,
-                [lessonId]: {
-                  lessonId,
-                  activityId,
-                  status: 'submitted',
-                  submittedAt: '2026-11-09',
-                  deliveryLinkOrNote,
-                },
-              },
-              lastAccessedAt: '2026-11-09 08:50',
-            },
-          },
-        };
-      })
-    );
-  };
-
   const handleResetDemoData = () => {
+    setUsers(INITIAL_USERS);
     setNodes(INITIAL_NODES);
     setEdges(INITIAL_EDGES);
     setRegions(INITIAL_REGIONS);
     setOvas(INITIAL_OVAS);
-    setLearners(INITIAL_LEARNERS);
-    setSentLogs(INITIAL_SENT_REMINDERS);
+    resetSeedInMongoAtlas();
   };
 
   const printableOva =
@@ -550,7 +642,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-slate-50 text-slate-900">
-      {/* STRICT 3-ZONE TOP BAR CONTRACT (Hidden on native mobile when MobileAppShell is active) */}
+      {/* STRICT 3-ZONE TOP BAR CONTRACT */}
       <header
         className={`no-print items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200 sticky top-0 z-30 ${
           isMobileAppMode ? 'hidden md:flex' : 'flex'
@@ -568,7 +660,7 @@ export default function App() {
           NexoOVA Studio
         </a>
 
-        {/* Zone 2: 4–5 concise single-line text navigation links */}
+        {/* Zone 2: Navigation links */}
         {effectiveMode === 'instructor' && !showLandingPage ? (
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
             <a
@@ -609,7 +701,7 @@ export default function App() {
                   : ''
               }`}
             >
-              Gestión de OVAs
+              OVAs y Quices
             </a>
             <a
               href="#brain-karpathy"
@@ -627,35 +719,21 @@ export default function App() {
               Brain Karpathy 3D
             </a>
             <a
-              href="#aprendices-fichas"
+              href="#usuarios-nosql"
               onClick={(e) => {
                 e.preventDefault();
                 setShowLandingPage(false);
-                setInstructorTab('learners');
+                setInstructorTab('users');
               }}
               className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                !showLandingPage && instructorTab === 'learners'
+                !showLandingPage && instructorTab === 'users'
                   ? 'text-indigo-600 underline underline-offset-8 decoration-2'
                   : ''
               }`}
             >
-              Aprendices y Fichas
-            </a>
-            <a
-              href="#recordatorios"
-              onClick={(e) => {
-                e.preventDefault();
-                setIsMobileAppMode(false);
-                setShowLandingPage(false);
-                setInstructorTab('reminders');
-              }}
-              className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                !isMobileAppMode && !showLandingPage && instructorTab === 'reminders'
-                  ? 'text-indigo-600 underline underline-offset-8 decoration-2'
-                  : ''
-              }`}
-            >
-              Recordatorios
+              {currentUser?.role === 'sysadmin'
+                ? 'Usuarios y Base NoSQL'
+                : 'Mi Cuenta y NoSQL'}
             </a>
             <a
               href="#version-movil"
@@ -693,48 +771,15 @@ export default function App() {
               onClick={(e) => {
                 e.preventDefault();
                 setWorkspaceMode('public_learner');
-                setPublicSection('catalog');
                 setShowLandingPage(false);
               }}
               className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                !showLandingPage && publicSection === 'catalog'
+                !showLandingPage
                   ? 'text-indigo-600 underline underline-offset-8 decoration-2'
                   : ''
               }`}
             >
-              Catálogo de OVAs
-            </a>
-            <a
-              href="#mis-evidencias"
-              onClick={(e) => {
-                e.preventDefault();
-                setWorkspaceMode('public_learner');
-                setPublicSection('evidences');
-                setShowLandingPage(false);
-              }}
-              className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                !showLandingPage && publicSection === 'evidences'
-                  ? 'text-indigo-600 underline underline-offset-8 decoration-2'
-                  : ''
-              }`}
-            >
-              Mis Evidencias
-            </a>
-            <a
-              href="#mi-progreso"
-              onClick={(e) => {
-                e.preventDefault();
-                setWorkspaceMode('public_learner');
-                setPublicSection('progress');
-                setShowLandingPage(false);
-              }}
-              className={`hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 ${
-                !showLandingPage && publicSection === 'progress'
-                  ? 'text-indigo-600 underline underline-offset-8 decoration-2'
-                  : ''
-              }`}
-            >
-              Mi Progreso
+              Catálogo de OVAs y Quices
             </a>
             <a
               href="#version-movil"
@@ -771,7 +816,7 @@ export default function App() {
               onClick={() => setShowLoginModal(true)}
               className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
             >
-              Acceso Instructor
+              Acceso Instructor / SysAdmin
             </button>
           ) : (
             <button
@@ -785,7 +830,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* Workspace Mode & SENA Context Bar (Hidden on native mobile when MobileAppShell is active) */}
+      {/* Workspace Mode & SENA Context Bar */}
       <div
         className={`no-print bg-slate-100/80 border-b border-slate-200 px-4 sm:px-6 py-2.5 flex-wrap items-center justify-between gap-4 text-xs ${
           isMobileAppMode ? 'hidden md:flex' : 'flex'
@@ -796,17 +841,31 @@ export default function App() {
             Formación Profesional Integral SENA
           </span>
           <span aria-hidden="true">·</span>
-          <span>{DEFAULT_INSTRUCTOR.centerName}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono">
-            Instructor: {DEFAULT_INSTRUCTOR.instructorName}
-          </span>
+          {currentUser ? (
+            <span className="inline-flex items-center gap-1.5 font-mono">
+              {currentUser.role === 'sysadmin' ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-900 text-amber-300 rounded font-bold">
+                  <Crown className="w-3 h-3" />
+                  SYSADMIN
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded font-bold">
+                  <UserCheck className="w-3 h-3" />
+                  INSTRUCTOR
+                </span>
+              )}
+              <span>
+                {currentUser.instructorName} ({currentUser.username})
+              </span>
+            </span>
+          ) : (
+            <span>Catálogo General Abierto (Sin Cuentas de Estudiante)</span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {isInstructorAuth ? (
             <>
-              {/* Dual Mode Switcher for Authenticated Instructor */}
               <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-lg">
                 <button
                   type="button"
@@ -824,6 +883,9 @@ export default function App() {
                   onClick={() => {
                     setShowLandingPage(false);
                     setWorkspaceMode('instructor');
+                    if (instructorTab === 'brain') {
+                      setInstructorTab('ovas');
+                    }
                   }}
                   className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                     !showLandingPage &&
@@ -833,7 +895,7 @@ export default function App() {
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Panel Instructor (Grafo y Autoría)
+                  Estudio Docente (Grafo, OVAs y Quices)
                 </button>
                 <button
                   type="button"
@@ -864,7 +926,7 @@ export default function App() {
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Vista Pública de Aprendiz
+                  Vista Pública General
                 </button>
               </div>
 
@@ -881,20 +943,20 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setIsInstructorAuth(false);
+                  setActiveUserId(null);
                   setWorkspaceMode('public_learner');
                 }}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 bg-white border border-slate-200 rounded-lg whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Cerrar Sesión Docente
+                Cerrar Sesión
               </button>
             </>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-slate-500">
-                Modo actual: <strong>Vista Pública de Aprendiz</strong> (Sin
-                contraseña requerida)
+                Modo actual: <strong>Vista Pública General</strong> (Acceso
+                abierto sin cuenta)
               </span>
               <button
                 type="button"
@@ -902,146 +964,101 @@ export default function App() {
                 className="inline-flex items-center gap-1 text-indigo-700 font-semibold hover:underline"
               >
                 <Lock className="w-3.5 h-3.5 shrink-0" />
-                <span>¿Eres el Instructor? Inicia sesión aquí</span>
+                <span>¿Eres Instructor o SysAdmin? Inicia sesión aquí</span>
               </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* Secondary Mobile Navigation Bar (Only shown when not in dedicated MobileAppShell mode) */}
+      {/* Secondary Mobile Navigation Bar */}
       {!isMobileAppMode && (
         <div className="no-print md:hidden bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center gap-1.5 text-xs font-medium">
-        <button
-          type="button"
-          onClick={() => setShowLandingPage(true)}
-          className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-            showLandingPage
-              ? 'bg-stone-900 text-white'
-              : 'text-slate-600 bg-slate-100'
-          }`}
-        >
-          Portada
-        </button>
-        {effectiveMode === 'instructor' ? (
-          <>
+          <button
+            type="button"
+            onClick={() => setShowLandingPage(true)}
+            className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
+              showLandingPage
+                ? 'bg-stone-900 text-white'
+                : 'text-slate-600 bg-slate-100'
+            }`}
+          >
+            Portada
+          </button>
+          {effectiveMode === 'instructor' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLandingPage(false);
+                  setInstructorTab('graph');
+                }}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
+                  !showLandingPage && instructorTab === 'graph'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 bg-slate-100'
+                }`}
+              >
+                Lienzo en Grafo
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLandingPage(false);
+                  setInstructorTab('ovas');
+                }}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
+                  !showLandingPage && instructorTab === 'ovas'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 bg-slate-100'
+                }`}
+              >
+                OVAs y Quices
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLandingPage(false);
+                  setInstructorTab('brain');
+                }}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
+                  !showLandingPage && instructorTab === 'brain'
+                    ? 'bg-slate-900 text-cyan-300'
+                    : 'text-slate-600 bg-slate-100'
+                }`}
+              >
+                Brain Karpathy 3D
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLandingPage(false);
+                  setInstructorTab('users');
+                }}
+                className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
+                  !showLandingPage && instructorTab === 'users'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 bg-slate-100'
+                }`}
+              >
+                Usuarios / NoSQL
+              </button>
+            </>
+          ) : (
             <button
               type="button"
               onClick={() => {
                 setShowLandingPage(false);
-                setInstructorTab('graph');
               }}
               className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                !showLandingPage && instructorTab === 'graph'
+                !showLandingPage
                   ? 'bg-indigo-600 text-white'
                   : 'text-slate-600 bg-slate-100'
               }`}
             >
-              Lienzo en Grafo
+              Catálogo de OVAs y Quices
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLandingPage(false);
-                setInstructorTab('ovas');
-              }}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                !showLandingPage && instructorTab === 'ovas'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 bg-slate-100'
-              }`}
-            >
-              Gestión de OVAs
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLandingPage(false);
-                setInstructorTab('brain');
-              }}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                !showLandingPage && instructorTab === 'brain'
-                  ? 'bg-slate-900 text-cyan-300'
-                  : 'text-slate-600 bg-slate-100'
-              }`}
-            >
-              Brain Karpathy 3D
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLandingPage(false);
-                setInstructorTab('learners');
-              }}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                !showLandingPage && instructorTab === 'learners'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 bg-slate-100'
-              }`}
-            >
-              Aprendices y Fichas
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLandingPage(false);
-                setInstructorTab('reminders');
-              }}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                !showLandingPage && instructorTab === 'reminders'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 bg-slate-100'
-              }`}
-            >
-              Recordatorios
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLandingPage(false);
-                setPublicSection('catalog');
-              }}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                !showLandingPage && publicSection === 'catalog'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 bg-slate-100'
-              }`}
-            >
-              Catálogo de OVAs
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLandingPage(false);
-                setPublicSection('evidences');
-              }}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                !showLandingPage && publicSection === 'evidences'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 bg-slate-100'
-              }`}
-            >
-              Mis Evidencias
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLandingPage(false);
-                setPublicSection('progress');
-              }}
-              className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${
-                !showLandingPage && publicSection === 'progress'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-600 bg-slate-100'
-              }`}
-            >
-              Mi Progreso
-            </button>
-          </>
-        )}
+          )}
         </div>
       )}
 
@@ -1061,128 +1078,113 @@ export default function App() {
             </div>
           }
         >
-        {isMobileAppMode ? (
-          <MobileAppShell
-            ovas={ovas}
-            learners={learners}
-            activeLearnerId={activeLearnerId}
-            isInstructorAuth={isInstructorAuth}
-            onUpdateOvas={setOvas}
-            onSubmitActivityEvidence={handleSubmitActivityEvidence}
-            onRequestInstructorLogin={() => setShowLoginModal(true)}
-            onExitMobilePreview={() => setIsMobileAppMode(false)}
-          />
-        ) : showLandingPage ? (
-          <MinimalLandingPage
-            ovas={ovas}
-            nodes={nodes}
-            learners={learners}
-            isInstructorAuth={isInstructorAuth}
-            onEnterOvaLesson={(ovaId, lessonId) => {
-              setDeepLinkOvaId(ovaId);
-              setDeepLinkLessonId(lessonId ?? null);
-              setWorkspaceMode('public_learner');
-              setPublicSection('catalog');
-              setShowLandingPage(false);
-            }}
-            onEnterEvidencesSchedule={() => {
-              setWorkspaceMode('public_learner');
-              setPublicSection('evidences');
-              setShowLandingPage(false);
-            }}
-            onEnterInstructorStudio={() => {
-              if (isInstructorAuth) {
-                setWorkspaceMode('instructor');
+          {isMobileAppMode ? (
+            <MobileAppShell
+              ovas={effectiveMode === 'instructor' ? scopedOvas : ovas}
+              currentUser={currentUser}
+              isInstructorAuth={isInstructorAuth}
+              onUpdateOvas={handleUpdateScopedOvas}
+              onRequestInstructorLogin={() => setShowLoginModal(true)}
+              onExitMobilePreview={() => setIsMobileAppMode(false)}
+            />
+          ) : showLandingPage ? (
+            <MinimalLandingPage
+              ovas={ovas}
+              nodes={nodes}
+              isInstructorAuth={isInstructorAuth}
+              onEnterOvaLesson={(ovaId, lessonId) => {
+                setDeepLinkOvaId(ovaId);
+                setDeepLinkLessonId(lessonId ?? null);
+                setWorkspaceMode('public_learner');
                 setShowLandingPage(false);
-              } else {
-                setShowLoginModal(true);
-              }
-            }}
-            onOpenPrintGuide={(id) => setPrintGuideOvaId(id)}
-          />
-        ) : effectiveMode === 'instructor' ? (
-          <>
-            {instructorTab === 'graph' && (
-              <KnowledgeGraphCanvas
-                nodes={nodes}
-                edges={edges}
-                regions={regions}
-                ovas={ovas}
-                onUpdateNodes={setNodes}
-                onUpdateEdges={setEdges}
-                onUpdateRegions={setRegions}
-                onUpdateOvas={setOvas}
-                onPromoteNodeToOva={handlePromoteNodeToOva}
-                onNavigateToOva={() => setInstructorTab('ovas')}
-              />
-            )}
-
-            {instructorTab === 'ovas' && (
-              <OvaBuilderView
-                ovas={ovas}
-                nodes={nodes}
-                onUpdateOvas={setOvas}
-                onUpdateNodes={setNodes}
-                onOpenPrintGuide={(id) => setPrintGuideOvaId(id)}
-                onNavigateToGraph={() => setInstructorTab('graph')}
-                onNavigateToBrain={() => setInstructorTab('brain')}
-              />
-            )}
-
-            {instructorTab === 'brain' && (
-              <KarpathyBrainStudio ovas={ovas} onUpdateOvas={setOvas} />
-            )}
-
-            {(instructorTab === 'learners' ||
-              instructorTab === 'reminders') && (
-              <LearnerProgressAndReminders
-                activeSubTab={
-                  instructorTab === 'reminders' ? 'reminders' : 'learners'
-                }
-                learners={learners}
-                ovas={ovas}
-                templates={INITIAL_REMINDER_TEMPLATES}
-                sentLogs={sentLogs}
-                onUpdateLearners={setLearners}
-                onAddSentLog={(log) => setSentLogs((prev) => [log, ...prev])}
-                onPreviewAsLearner={(learnerId) => {
-                  setActiveLearnerId(learnerId);
-                  setWorkspaceMode('public_learner');
-                  setPublicSection('catalog');
+              }}
+              onEnterInstructorStudio={() => {
+                if (isInstructorAuth) {
+                  setWorkspaceMode('instructor');
                   setShowLandingPage(false);
-                }}
-              />
-            )}
-          </>
-        ) : (
-          <PublicLearnerPortal
-            ovas={ovas}
-            learners={learners}
-            nodes={nodes}
-            activeLearnerId={activeLearnerId}
-            onSelectLearnerId={setActiveLearnerId}
-            onToggleLessonCompleted={handleToggleLessonCompleted}
-            onSubmitQuizScore={handleSubmitQuizScore}
-            onSubmitActivityEvidence={handleSubmitActivityEvidence}
-            onOpenPrintGuide={(id) => setPrintGuideOvaId(id)}
-            publicSection={publicSection}
-            onChangePublicSection={setPublicSection}
-            initialOvaId={deepLinkOvaId}
-            initialLessonId={deepLinkLessonId}
-          />
-        )}
+                } else {
+                  setShowLoginModal(true);
+                }
+              }}
+              onOpenPrintGuide={(id) => setPrintGuideOvaId(id)}
+            />
+          ) : effectiveMode === 'instructor' && currentUser ? (
+            <>
+              {instructorTab === 'graph' && (
+                <KnowledgeGraphCanvas
+                  nodes={scopedNodes}
+                  edges={scopedEdges}
+                  regions={scopedRegions}
+                  ovas={scopedOvas}
+                  currentUser={currentUser}
+                  onUpdateNodes={handleUpdateScopedNodes}
+                  onUpdateEdges={handleUpdateScopedEdges}
+                  onUpdateRegions={handleUpdateScopedRegions}
+                  onUpdateOvas={handleUpdateScopedOvas}
+                  onPromoteNodeToOva={handlePromoteNodeToOva}
+                  onNavigateToOva={() => setInstructorTab('ovas')}
+                />
+              )}
+
+              {instructorTab === 'ovas' && (
+                <OvaBuilderView
+                  ovas={scopedOvas}
+                  nodes={scopedNodes}
+                  currentUser={currentUser}
+                  onUpdateOvas={handleUpdateScopedOvas}
+                  onUpdateNodes={handleUpdateScopedNodes}
+                  onOpenPrintGuide={(id) => setPrintGuideOvaId(id)}
+                  onNavigateToGraph={() => setInstructorTab('graph')}
+                  onNavigateToBrain={() => setInstructorTab('brain')}
+                />
+              )}
+
+              {instructorTab === 'brain' && (
+                <KarpathyBrainStudio
+                  ovas={scopedOvas}
+                  currentUser={currentUser}
+                  onUpdateOvas={handleUpdateScopedOvas}
+                />
+              )}
+
+              {instructorTab === 'users' && (
+                <UserManagementView
+                  currentUser={currentUser}
+                  users={users}
+                  ovas={ovas}
+                  regions={regions}
+                  nodes={nodes}
+                  edges={edges}
+                  mongoStatus={mongoStatus}
+                  onForceMongoSync={handleForceMongoSync}
+                  onUpdateUsers={setUsers}
+                  onSwitchActiveUser={(user) => {
+                    setActiveUserId(user.id);
+                    setWorkspaceMode('instructor');
+                  }}
+                />
+              )}
+            </>
+          ) : (
+            <PublicLearnerPortal
+              ovas={ovas}
+              onOpenPrintGuide={(id) => setPrintGuideOvaId(id)}
+              initialOvaId={deepLinkOvaId}
+              initialLessonId={deepLinkLessonId}
+            />
+          )}
         </Suspense>
       </main>
 
-      {/* Quiet Footer (Hidden on native mobile when MobileAppShell is active) */}
+      {/* Quiet Footer */}
       <footer
         className={`no-print border-t border-slate-200 bg-white px-6 py-4 text-xs text-slate-500 flex-wrap items-center justify-between gap-4 ${
           isMobileAppMode ? 'hidden md:flex' : 'flex'
         }`}
       >
         <div>
-          NexoOVA Studio · Plataforma de Autoría de Objetos Virtuales de
-          Aprendizaje y Mapas Conceptuales para Formación SENA
+          NexoOVA Studio · Plataforma NoSQL Multi-Instructor de Autoría de OVAs,
+          Quices y Cerebros Karpathy
         </div>
         <div className="flex items-center gap-4">
           <button
@@ -1199,23 +1201,29 @@ export default function App() {
               onClick={() => setShowLoginModal(true)}
               className="hover:text-slate-900 transition-colors"
             >
-              Acceso Exclusivo Instructor
+              Acceso Instructor / SysAdmin
             </button>
           ) : (
-            <span>Sesión Docente Activa</span>
+            <span className="inline-flex items-center gap-1">
+              <Database className="w-3.5 h-3.5 text-indigo-600" />
+              Sesión: {currentUser?.instructorName} ({currentUser?.role})
+            </span>
           )}
         </div>
       </footer>
 
-      {/* Exclusive Instructor Login Modal */}
+      {/* Multi-User Login & Instructor Registration Modal */}
       {showLoginModal && (
         <InstructorLoginModal
-          instructor={DEFAULT_INSTRUCTOR}
-          onSuccessLogin={() => {
-            setIsInstructorAuth(true);
+          users={users}
+          onSuccessLogin={(user) => {
+            setActiveUserId(user.id);
             setWorkspaceMode('instructor');
             setShowLandingPage(false);
             setShowLoginModal(false);
+          }}
+          onRegisterInstructor={(newUser) => {
+            setUsers((prev) => [...prev, newUser]);
           }}
           onClose={() => setShowLoginModal(false)}
         />
@@ -1229,7 +1237,7 @@ export default function App() {
             ovas={ovas}
             nodes={nodes}
             edges={edges}
-            instructor={DEFAULT_INSTRUCTOR}
+            instructor={currentUser ?? DEFAULT_INSTRUCTOR}
             isInstructorSession={isInstructorAuth}
             onSelectOva={(id) => setPrintGuideOvaId(id)}
             onClose={() => setPrintGuideOvaId(null)}

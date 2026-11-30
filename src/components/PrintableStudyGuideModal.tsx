@@ -68,16 +68,19 @@ export const PrintableStudyGuideModal: React.FC<
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>Guía de Estudio SENA — ${ova.title} (Ficha ${ova.fichaCode})</title>
+  <title>Guía de Estudio SENA — ${ova.title} (${ova.code})</title>
   <style>
     @page { size: A4; margin: 18mm; }
-    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; line-height: 1.55; font-size: 13px; margin: 0; padding: 24px; }
-    h1 { font-size: 22px; margin: 8px 0; }
-    h2 { font-size: 16px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; margin-top: 24px; }
+    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; line-height: 1.8; font-size: 13.5px; margin: 0; padding: 24px; max-width: 100%; overflow-x: hidden; overflow-wrap: anywhere; word-break: break-word; }
+    p, .lesson-body { text-align: justify; hyphens: auto; margin: 0 0 14px; line-height: 1.82; }
+    h1 { font-size: 22px; margin: 8px 0; line-height: 1.3; }
+    h2 { font-size: 16px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; margin-top: 26px; }
     h3 { font-size: 14px; margin-top: 16px; }
-    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 12px; table-layout: fixed; word-break: break-word; }
     th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; vertical-align: top; }
     th { background: #f1f5f9; font-weight: 700; width: 28%; }
+    img { max-width: 100%; height: auto; border-radius: 8px; }
+    pre, code { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; margin: 12px 0; background: #f8fafc; }
     .print-hint { background: #eef2ff; border: 1px solid #c7d2fe; padding: 10px 14px; border-radius: 8px; margin-bottom: 20px; font-size: 12px; }
     @media print { .print-hint { display: none; } body { padding: 0; } }
@@ -91,7 +94,7 @@ export const PrintableStudyGuideModal: React.FC<
   <h1>${ova.title}</h1>
   <table>
     <tr><th>Programa de Formación</th><td>${ova.programName}</td></tr>
-    <tr><th>Ficha de Caracterización</th><td>${ova.fichaCode} · Código OVA: ${ova.code}</td></tr>
+    <tr><th>Código OVA</th><td>${ova.code}</td></tr>
     <tr><th>Competencia</th><td>${ova.competence}</td></tr>
     <tr><th>Resultado de Aprendizaje (RAP)</th><td>${ova.learningOutcome}</td></tr>
     <tr><th>Instructor Formador</th><td>${instructor.instructorName} (${instructor.centerName})</td></tr>
@@ -112,15 +115,6 @@ export const PrintableStudyGuideModal: React.FC<
           } — <a href="${l.mediaUrl}">${l.mediaUrl}</a></p>`
         : ''
     }
-    ${
-      l.activity
-        ? `<div class="box">
-            <strong>Evidencia Requerida (${l.activity.evidenceType}): ${l.activity.evidenceCode} — ${l.activity.title}</strong><br/>
-            <span>${l.activity.instructions}</span><br/>
-            <small><strong>Fecha límite:</strong> ${l.activity.dueDate} · <strong>Formato entregable:</strong> ${l.activity.deliverableFormat}</small>
-           </div>`
-        : ''
-    }
   `
     )
     .join('')}
@@ -131,7 +125,7 @@ export const PrintableStudyGuideModal: React.FC<
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Guia_Estudio_SENA_${ova.code}_Ficha_${ova.fichaCode}.html`;
+    a.download = `Guia_Estudio_SENA_${ova.code}.html`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -162,7 +156,7 @@ export const PrintableStudyGuideModal: React.FC<
             >
               {ovas.map((o) => (
                 <option key={o.id} value={o.id}>
-                  Ficha {o.fichaCode} · {o.title}
+                  {o.code} · {o.title}
                 </option>
               ))}
             </select>
@@ -248,7 +242,6 @@ export const PrintableStudyGuideModal: React.FC<
               </div>
               <div className="text-right font-mono text-xs text-slate-700">
                 <div>Código: {ova.code}</div>
-                <div>Ficha: {ova.fichaCode}</div>
               </div>
             </div>
 
@@ -269,12 +262,11 @@ export const PrintableStudyGuideModal: React.FC<
                 </div>
                 <div>
                   <span className="font-semibold text-slate-700">
-                    Ficha de Caracterización:
+                    Duración Estimada:
                   </span>{' '}
                   <span className="font-mono font-bold text-slate-900">
-                    {ova.fichaCode}
-                  </span>{' '}
-                  · Duración: {ova.estimatedHours} horas
+                    {ova.estimatedHours} horas
+                  </span>
                 </div>
                 <div className="sm:col-span-2">
                   <span className="font-semibold text-slate-700">
@@ -397,22 +389,6 @@ export const PrintableStudyGuideModal: React.FC<
                         </ul>
                       </div>
                     ))}
-                  </div>
-                )}
-
-                {lesson.activity && (
-                  <div className="p-3.5 bg-slate-50 border border-slate-300 rounded-lg text-xs space-y-1">
-                    <div className="font-bold text-slate-900">
-                      Evidencia de {lesson.activity.evidenceType}:{' '}
-                      {lesson.activity.evidenceCode} — {lesson.activity.title}
-                    </div>
-                    <p className="text-slate-700">
-                      {lesson.activity.instructions}
-                    </p>
-                    <div className="text-slate-600 font-mono pt-1">
-                      Fecha límite de envío: {lesson.activity.dueDate} ·
-                      Entregable: {lesson.activity.deliverableFormat}
-                    </div>
                   </div>
                 )}
               </div>

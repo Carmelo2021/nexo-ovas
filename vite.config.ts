@@ -1,7 +1,8 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import express from 'express';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, Plugin } from 'vite';
 
 const RENDER_ALLOWED_HOSTS = [
   'nexo-ovas.onrender.com',
@@ -10,11 +11,25 @@ const RENDER_ALLOWED_HOSTS = [
   '127.0.0.1',
 ];
 
+function mongoAtlasApiPlugin(): Plugin {
+  return {
+    name: 'nexoova-mongodb-atlas-api',
+    async configureServer(server) {
+      const mod = await server.ssrLoadModule(
+        '/src/server/mongoAtlasService.ts'
+      );
+      const apiApp = express();
+      apiApp.use('/api/nosql', mod.createMongoAtlasRouter());
+      server.middlewares.use(apiApp);
+    },
+  };
+}
+
 export default defineConfig(() => {
   const port = Number(process.env.PORT) || 3000;
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), mongoAtlasApiPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

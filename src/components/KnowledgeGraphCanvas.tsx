@@ -36,6 +36,7 @@ import {
   NodeType,
   OVA,
   ResearchStatus,
+  UserDocument,
 } from '../types/ova';
 import {
   blocksToMarkdown,
@@ -50,6 +51,7 @@ interface KnowledgeGraphCanvasProps {
   edges: GraphEdge[];
   regions: GraphRegion[];
   ovas: OVA[];
+  currentUser?: UserDocument | null;
   onUpdateNodes: React.Dispatch<React.SetStateAction<GraphNode[]>>;
   onUpdateEdges: React.Dispatch<React.SetStateAction<GraphEdge[]>>;
   onUpdateRegions: React.Dispatch<React.SetStateAction<GraphRegion[]>>;
@@ -75,7 +77,6 @@ const TYPE_LABELS: Record<NodeType, string> = {
   media: 'Enlace / Video',
   code: 'Código Fuente',
   quiz: 'Cuestionario',
-  activity: 'Evidencia RAP',
 };
 
 const REGION_TONE_STYLES: Record<
@@ -117,6 +118,7 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
   edges,
   regions,
   ovas,
+  currentUser,
   onUpdateNodes,
   onUpdateEdges,
   onUpdateRegions,
@@ -145,7 +147,6 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
   );
   const [showCreateOvaInline, setShowCreateOvaInline] = useState<boolean>(false);
   const [newOvaTitle, setNewOvaTitle] = useState<string>('');
-  const [newOvaFicha, setNewOvaFicha] = useState<string>('2874512');
   const [newOvaRap, setNewOvaRap] = useState<string>(
     'RAP 01 · Construir componentes de software cumpliendo especificaciones técnicas'
   );
@@ -474,7 +475,7 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
         {
           id: `${newId}-blk-1`,
           type: 'code',
-          codeLanguage: 'typescript',
+          codeLanguage: 'javascript',
           title: '',
           content: '',
           relevanceComment: '',
@@ -496,9 +497,8 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
           ? 'Nuevo Nodo de Contenido'
           : type === 'media'
           ? 'Nuevo Recurso Multimedia'
-          : type === 'quiz'
-          ? 'Nuevo Cuestionario'
-          : 'Nueva Evidencia RAP',
+          : 'Nuevo Cuestionario',
+      ownerId: currentUser?.id ?? 'usr-inst-1',
       type,
       researchStatus: 'draft',
       x: spawnX,
@@ -506,12 +506,10 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
       regionId: detectedRegionId,
       content: blocksToMarkdown(starterBlocks),
       blocks: starterBlocks,
-      codeLanguage: type === 'code' ? 'typescript' : undefined,
+      codeLanguage: type === 'code' ? 'javascript' : undefined,
       quizQuestions: type === 'quiz' ? [] : undefined,
-      dueDate: type === 'activity' ? '2026-11-18' : undefined,
-      evidenceType: type === 'activity' ? 'Producto' : undefined,
       tags: ['Lienzo'],
-      updatedAt: '2026-11-09',
+      updatedAt: new Date().toISOString().slice(0, 10),
     };
 
     onUpdateNodes((prev) => [...prev, newNode]);
@@ -524,6 +522,7 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
     const newId = `reg-${Date.now()}`;
     const newRegion: GraphRegion = {
       id: newId,
+      ownerId: currentUser?.id ?? 'usr-inst-1',
       title: `Región 0${regions.length + 1} · Nuevo Bloque Temático`,
       subtitle: 'Agrupa nodos relacionados arrastrándolos dentro de esta zona',
       x: Math.round((140 - pan.x) / zoom),
@@ -650,10 +649,11 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
 
     const createdOva: OVA = {
       id: newOvaId,
+      ownerId: currentUser?.id ?? 'usr-inst-1',
+      authorName: currentUser?.instructorName ?? 'Instructor SENA',
       code: `OVA-SENA-${new Date().getFullYear()}-0${ovas.length + 1}`,
       title:
         newOvaTitle.trim() || `OVA: ${selectedNode.title}`,
-      fichaCode: newOvaFicha.trim() || '2874512',
       programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
       competence:
         '220501096 · Desarrollar la solución de software de acuerdo con el diseño',
@@ -731,26 +731,15 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
         mediaComment: n.mediaComment,
         linkedNodeIds: [n.id],
         quiz: n.quizQuestions ? [...n.quizQuestions] : [],
-        activity:
-          n.type === 'activity'
-            ? {
-                id: `act-${Date.now()}-${idx}`,
-                title: n.title,
-                evidenceCode: `GA7-220501096-AA1-EV0${idx + 1}`,
-                evidenceType: n.evidenceType ?? 'Producto',
-                instructions: n.content,
-                dueDate: n.dueDate ?? '2026-11-16',
-                deliverableFormat: 'Repositorio Git o documento PDF',
-              }
-            : undefined,
       };
     });
 
     const newOva: OVA = {
       id: newOvaId,
+      ownerId: currentUser?.id ?? 'usr-inst-1',
+      authorName: currentUser?.instructorName ?? 'Instructor SENA',
       code: `OVA-REG-${new Date().getFullYear()}-0${ovas.length + 1}`,
       title: region.title.replace(/^Región\s+\d+\s*·\s*/i, ''),
-      fichaCode: '2874512',
       programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
       competence:
         '220501096 · Desarrollar la solución de software de acuerdo con el diseño',
@@ -846,14 +835,6 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleCreateNode('activity')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-800 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              <FolderGit2 className="w-3.5 h-3.5 text-amber-600" />
-              Evidencia RAP
-            </button>
-            <button
-              type="button"
               onClick={handleCreateRegion}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
@@ -899,7 +880,6 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
               <option value="media">Enlaces / Videos</option>
               <option value="code">Código Fuente</option>
               <option value="quiz">Cuestionarios</option>
-              <option value="activity">Evidencias RAP</option>
             </select>
 
             <button
@@ -1236,9 +1216,6 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
                       {node.type === 'quiz' && (
                         <HelpCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                       )}
-                      {node.type === 'activity' && (
-                        <FolderGit2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      )}
                       <span className="font-medium">{TYPE_LABELS[node.type]}</span>
                       <span aria-hidden="true">·</span>
                       <span
@@ -1356,7 +1333,7 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
                     </span>
                     {linkedOva ? (
                       <span className="text-emerald-400 font-mono shrink-0 ml-2">
-                        ⇄ OVA {linkedOva.fichaCode}
+                        ⇄ OVA {linkedOva.code}
                       </span>
                     ) : (
                       <span className="font-mono shrink-0 ml-2">
@@ -1543,7 +1520,6 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
                     <option value="media">Enlace / Video con Preview</option>
                     <option value="code">Segmento de Código Fuente</option>
                     <option value="quiz">Cuestionario Interactivo</option>
-                    <option value="activity">Evidencia RAP</option>
                   </select>
                 </div>
 
@@ -1639,46 +1615,6 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
               node={selectedNode}
               onUpdateNode={handleUpdateSelectedNode}
             />
-
-            {/* Type-Specific Fields: Activity / Evidence */}
-            {selectedNode.type === 'activity' && (
-              <div className="p-3.5 bg-white border border-slate-200 rounded-lg grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Tipo de Evidencia SENA
-                  </label>
-                  <select
-                    value={selectedNode.evidenceType ?? 'Producto'}
-                    onChange={(e) =>
-                      handleUpdateSelectedNode({
-                        evidenceType: e.target.value as
-                          | 'Conocimiento'
-                          | 'Desempeño'
-                          | 'Producto',
-                      })
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
-                  >
-                    <option value="Conocimiento">Conocimiento</option>
-                    <option value="Desempeño">Desempeño</option>
-                    <option value="Producto">Producto</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Fecha Límite Sugerida
-                  </label>
-                  <input
-                    type="date"
-                    value={selectedNode.dueDate ?? '2026-11-15'}
-                    onChange={(e) =>
-                      handleUpdateSelectedNode({ dueDate: e.target.value })
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg"
-                  />
-                </div>
-              </div>
-            )}
 
             {/* Type-Specific Fields: Interactive Quiz Builder inside Node */}
             {selectedNode.type === 'quiz' && (
@@ -1789,29 +1725,16 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
                       className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                        Ficha SENA
-                      </label>
-                      <input
-                        type="text"
-                        value={newOvaFicha}
-                        onChange={(e) => setNewOvaFicha(e.target.value)}
-                        className="w-full px-2.5 py-1.5 font-mono bg-white border border-slate-200 rounded-md"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                        Resultado de Aprendizaje (RAP)
-                      </label>
-                      <input
-                        type="text"
-                        value={newOvaRap}
-                        onChange={(e) => setNewOvaRap(e.target.value)}
-                        className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                      Resultado de Aprendizaje (RAP)
+                    </label>
+                    <input
+                      type="text"
+                      value={newOvaRap}
+                      onChange={(e) => setNewOvaRap(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                    />
                   </div>
                   <button
                     type="button"
@@ -1839,7 +1762,7 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
                 >
                   {ovas.map((ova) => (
                     <option key={ova.id} value={ova.id}>
-                      Ficha {ova.fichaCode} · {ova.title}
+                      {ova.code} · {ova.title}
                     </option>
                   ))}
                 </select>

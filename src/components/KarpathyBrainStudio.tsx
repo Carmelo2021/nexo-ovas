@@ -60,6 +60,7 @@ import {
   LessonBlock,
   LessonBlockType,
   OVA,
+  UserDocument,
 } from '../types/ova';
 import {
   blocksToMarkdown,
@@ -69,6 +70,7 @@ import {
 
 interface KarpathyBrainStudioProps {
   ovas: OVA[];
+  currentUser?: UserDocument | null;
   onUpdateOvas: React.Dispatch<React.SetStateAction<OVA[]>>;
   compactMobile?: boolean;
 }
@@ -1257,7 +1259,6 @@ export const KarpathyBrainStudio: React.FC<KarpathyBrainStudioProps> = ({
       id: newOvaId,
       code: `OVA-BRAIN-0${ovas.length + 1}`,
       title: 'Nueva OVA para Cerebro Karpathy',
-      fichaCode: '2874512',
       programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
       competence: 'Construcción de Software y Gestión de Conocimiento',
       learningOutcome:
@@ -1306,7 +1307,8 @@ export const KarpathyBrainStudio: React.FC<KarpathyBrainStudioProps> = ({
                 'Verifica mediante código JavaScript la transformación de una nota cruda en un nodo compilado.',
               exerciseDifficulty: 'Básico',
               exerciseCategory: 'corto',
-              exerciseStarterCode:
+              exerciseStarterCode: '',
+              exerciseSolution:
                 'const rawNote = { titulo: "Closures en JS", capa: "wiki" };\nconsole.log("Nodo compilado:", JSON.stringify(rawNote));',
             },
           ],
@@ -1428,7 +1430,8 @@ export const KarpathyBrainStudio: React.FC<KarpathyBrainStudioProps> = ({
         ? {
             exerciseDifficulty: 'Básico',
             exerciseCategory: 'corto',
-            exerciseStarterCode: `// Ejercicio ejecutable: ${cleanTitle}\nconsole.log("Verificando nodo en el Brain...");`,
+            exerciseStarterCode: '',
+            exerciseSolution: `// Solución oficial: ${cleanTitle}\nconsole.log("Verificando nodo en el Brain...");`,
           }
         : {}),
     };
@@ -2320,6 +2323,38 @@ export const KarpathyBrainStudio: React.FC<KarpathyBrainStudioProps> = ({
             className="text-slate-400 hover:text-white"
           >
             <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* =====================================================================
+          ESTADO VACÍO SI EL INSTRUCTOR AÚN NO TIENE OVAS PROPIAS
+         ===================================================================== */}
+      {!selectedOva && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-4 max-w-xl mx-auto my-6 shadow-2xs">
+          <div className="w-12 h-12 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-700 flex items-center justify-center mx-auto">
+            <Brain className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-base font-bold text-slate-900">
+              Tu Cerebro Privado Karpathy está listo para inicializarse
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Crea tu primera OVA para desplegar automáticamente su núcleo{' '}
+              <code className="font-mono text-indigo-700">index.md</code> y sus 4
+              clusters orbitales (<code className="font-mono">raw/</code>,{' '}
+              <code className="font-mono">wiki/</code>,{' '}
+              <code className="font-mono">labs/</code> y{' '}
+              <code className="font-mono">lint/</code>).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCreateNewOva}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
+          >
+            <Plus className="w-4 h-4 text-cyan-400" />
+            <span>Crear Mi Primera OVA y Brain Karpathy</span>
           </button>
         </div>
       )}

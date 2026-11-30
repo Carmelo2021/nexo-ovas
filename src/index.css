@@ -146,6 +146,98 @@
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
+/* Editorial Reading Typography for OVA End-User Content */
+.rich-visual-content {
+  font-size: 0.965rem;
+  line-height: 1.85;
+  color: #1e293b;
+}
+
+.rich-visual-content p {
+  margin-top: 0;
+  margin-bottom: 1.15rem;
+  line-height: 1.85;
+  text-align: justify;
+  hyphens: auto;
+}
+
+.rich-visual-content p:last-child {
+  margin-bottom: 0;
+}
+
+.rich-visual-content h3 {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 1.35rem;
+  margin-bottom: 0.65rem;
+  line-height: 1.4;
+}
+
+.rich-visual-content h4 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-top: 1.1rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.45;
+}
+
+.rich-visual-content ul,
+.rich-visual-content ol {
+  margin: 0.95rem 0 1.25rem;
+  padding-left: 1.5rem;
+}
+
+.rich-visual-content li {
+  margin: 0.5rem 0;
+  line-height: 1.78;
+}
+
+.rich-visual-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.15rem 0;
+  font-size: 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.rich-visual-content th {
+  background-color: #0f172a;
+  color: #f8fafc;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid #1e293b;
+}
+
+.rich-visual-content td {
+  padding: 0.6rem 0.85rem;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #1e293b;
+  line-height: 1.65;
+  vertical-align: top;
+}
+
+.rich-visual-content tr:nth-child(even) td {
+  background-color: #f8fafc;
+}
+
+.rich-visual-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  border: 1px solid #cbd5e1;
+  margin: 1rem 0;
+  display: block;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

@@ -4,23 +4,21 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Bell,
   BookOpen,
-  Calendar,
   FileEdit,
+  HelpCircle,
   Home,
   Lock,
   Maximize2,
   Monitor,
   Orbit,
   Plus,
+  RotateCcw,
   Search,
-  Send,
   Smartphone,
-  Sparkles,
-  Trash2,
+  UserCheck,
 } from 'lucide-react';
-import { Learner, Lesson, OVA } from '../types/ova';
+import { Lesson, OVA, UserDocument } from '../types/ova';
 import { KarpathyBrainStudio } from './KarpathyBrainStudio';
 import {
   LessonBlocksRenderer,
@@ -29,30 +27,20 @@ import {
 
 interface MobileAppShellProps {
   ovas: OVA[];
-  learners: Learner[];
-  activeLearnerId: string;
+  currentUser: UserDocument | null;
   isInstructorAuth: boolean;
   onUpdateOvas: React.Dispatch<React.SetStateAction<OVA[]>>;
-  onSubmitActivityEvidence: (
-    learnerId: string,
-    ovaId: string,
-    lessonId: string,
-    activityId: string,
-    deliveryLinkOrNote: string
-  ) => void;
   onRequestInstructorLogin: () => void;
   onExitMobilePreview?: () => void;
 }
 
-type MobileTab = 'home' | 'reader' | 'brain' | 'announcements' | 'builder';
+type MobileTab = 'home' | 'reader' | 'brain' | 'builder';
 
 export const MobileAppShell: React.FC<MobileAppShellProps> = ({
   ovas,
-  learners,
-  activeLearnerId,
+  currentUser,
   isInstructorAuth,
   onUpdateOvas,
-  onSubmitActivityEvidence,
   onRequestInstructorLogin,
   onExitMobilePreview,
 }) => {
@@ -67,14 +55,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
     [ovas]
   );
 
-  const allFichas = useMemo(() => {
-    const set = new Set<string>();
-    publishedOvas.forEach((o) => set.add(o.fichaCode));
-    return Array.from(set);
-  }, [publishedOvas]);
-
   const [activeTab, setActiveTab] = useState<MobileTab>('home');
-  const [selectedFicha, setSelectedFicha] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [framedOnDesktop, setFramedOnDesktop] = useState<boolean>(true);
 
@@ -94,54 +75,21 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
     currentOva?.lessons.find((l) => l.id === selectedLessonId) ??
     currentOva?.lessons[0];
 
-  // Quiz & Evidence state in mobile reader
+  // Quiz state in mobile reader
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
-  const [evidenceUrl, setEvidenceUrl] = useState<string>('');
-  const [evidenceNotice, setEvidenceNotice] = useState<string | null>(null);
-
-  const activeLearner =
-    learners.find((l) => l.id === activeLearnerId) ?? learners[0];
 
   const visibleOvas = useMemo(() => {
     return publishedOvas.filter((ova) => {
-      const matchesFicha =
-        selectedFicha === 'all' || ova.fichaCode === selectedFicha;
       const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
         !q ||
         ova.title.toLowerCase().includes(q) ||
         ova.description.toLowerCase().includes(q) ||
-        ova.fichaCode.toLowerCase().includes(q);
-      return matchesFicha && matchesSearch;
+        ova.code.toLowerCase().includes(q);
+      return matchesSearch;
     });
-  }, [publishedOvas, selectedFicha, searchQuery]);
-
-  const evidenceDeadlines = useMemo(() => {
-    const list: Array<{
-      id: string;
-      ova: OVA;
-      lesson: Lesson;
-      evidenceCode: string;
-      title: string;
-      dueDate: string;
-    }> = [];
-    publishedOvas.forEach((ova) => {
-      if (selectedFicha !== 'all' && ova.fichaCode !== selectedFicha) return;
-      ova.lessons.forEach((lesson) => {
-        if (!lesson.activity) return;
-        list.push({
-          id: `${ova.id}-${lesson.id}`,
-          ova,
-          lesson,
-          evidenceCode: lesson.activity.evidenceCode,
-          title: lesson.activity.title,
-          dueDate: lesson.activity.dueDate,
-        });
-      });
-    });
-    return list.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  }, [publishedOvas, selectedFicha]);
+  }, [publishedOvas, searchQuery]);
 
   const handleOpenOvaInReader = (ovaId: string, lessonId?: string) => {
     const target = ovas.find((o) => o.id === ovaId);
@@ -152,22 +100,23 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
     setActiveTab('reader');
   };
 
-  // Builder helpers (no default elements, everything optional)
+  // Builder helpers
   const handleCreateCleanMobileOva = () => {
     const newOvaId = `ova-${Date.now()}`;
     const firstLessonId = `les-${Date.now()}-1`;
     const newOva: OVA = {
       id: newOvaId,
+      ownerId: currentUser?.id ?? 'usr-inst-1',
+      authorName: currentUser?.instructorName ?? 'Instructor SENA',
       code: `OVA-MOV-${new Date().getFullYear()}-0${ovas.length + 1}`,
       title: 'Nueva OVA Móvil',
-      fichaCode: '2874512',
       programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
       competence: '',
       learningOutcome: '',
       status: 'published',
       description: '',
       estimatedHours: 12,
-      updatedAt: '2026-11-09',
+      updatedAt: new Date().toISOString().slice(0, 10),
       lessons: [
         {
           id: firstLessonId,
@@ -179,7 +128,6 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
           blocks: [],
           linkedNodeIds: [],
           quiz: [],
-          activity: undefined,
         },
       ],
     };
@@ -201,7 +149,6 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
       blocks: [],
       linkedNodeIds: [],
       quiz: [],
-      activity: undefined,
     };
     onUpdateOvas((prev) =>
       prev.map((o) =>
@@ -220,7 +167,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
         o.id === currentOva.id
           ? {
               ...o,
-              updatedAt: '2026-11-09',
+              updatedAt: new Date().toISOString().slice(0, 10),
               lessons: o.lessons.map((l) =>
                 l.id === currentLesson.id ? { ...l, ...patch } : l
               ),
@@ -256,7 +203,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
             </span>
             <span className="text-stone-400">·</span>
             <span className="text-stone-500">
-              Sin scroll horizontal · Optimizada para pantallas táctiles Android
+              Contenidos generales y quices interactivos
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -280,7 +227,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
         </div>
       )}
 
-      {/* Mobile Viewport Shell: Full-bleed 100dvh on Android / mobile, framed on desktop */}
+      {/* Mobile Viewport Shell */}
       <div
         className={`w-full max-w-full bg-[#f6f5f0] text-stone-900 flex flex-col overflow-x-hidden overflow-y-hidden transition-all h-dvh md:h-auto ${
           framedOnDesktop
@@ -305,22 +252,6 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* Compact Ficha Filter Dropdown */}
-            <select
-              aria-label="Filtrar por ficha"
-              value={selectedFicha}
-              onChange={(e) => setSelectedFicha(e.target.value)}
-              className="max-w-[128px] px-2 py-1 text-[11px] font-mono bg-stone-100 border border-stone-300/80 rounded-lg text-stone-800 focus:outline-none truncate"
-            >
-              <option value="all">Todas las Fichas</option>
-              {allFichas.map((f) => (
-                <option key={f} value={f}>
-                  Ficha #{f}
-                </option>
-              ))}
-            </select>
-
-            {/* Quick Instructor Access Pill */}
             <button
               type="button"
               onClick={() => {
@@ -332,26 +263,32 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               }}
               title={
                 isInstructorAuth
-                  ? 'Sesión Docente Activa'
-                  : 'Acceso Exclusivo Instructor'
+                  ? `Sesión Activa: ${currentUser?.instructorName}`
+                  : 'Acceso Instructor / SysAdmin'
               }
-              className={`p-1.5 rounded-lg border text-[10px] font-semibold transition-colors shrink-0 ${
+              className={`px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition-colors shrink-0 inline-flex items-center gap-1 ${
                 isInstructorAuth
                   ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                   : 'bg-stone-100 border-stone-300/80 text-stone-700'
               }`}
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="w-3 h-3" />
+              <span>
+                {isInstructorAuth
+                  ? currentUser?.role === 'sysadmin'
+                    ? 'SysAdmin'
+                    : 'Instructor'
+                  : 'Acceso'}
+              </span>
             </button>
           </div>
         </header>
 
-        {/* 2. SCROLLABLE MOBILE BODY (Strictly Vertical Scroll Only, Zero Horizontal Scroll) */}
+        {/* 2. SCROLLABLE MOBILE BODY */}
         <div className="flex-1 min-w-0 max-w-full overflow-y-auto overflow-x-hidden overscroll-x-none">
           {/* TAB 1: HOME — CLEAN MINIMALIST OVA FEED */}
           {activeTab === 'home' && (
             <div className="p-3.5 space-y-3.5 min-w-0 max-w-full">
-              {/* Mobile Search Input + Quick Stats Banner */}
               <div className="space-y-2">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -359,87 +296,78 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar OVA de JavaScript, tema o ficha..."
+                    placeholder="Buscar OVA de JavaScript o tema..."
                     className="w-full pl-9 pr-3 py-2.5 text-xs bg-white border border-stone-300/90 rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-stone-900 shadow-2xs"
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-[11px] text-stone-500 font-mono">
-                  <span>{visibleOvas.length} OVAs interactivas disponibles</span>
-                  <span>Toque cualquier tarjeta para estudiar</span>
+                  <span>{visibleOvas.length} OVAs generales disponibles</span>
+                  <span>Acceso libre + Quices en vivo</span>
                 </div>
               </div>
 
-              {/* Clean OVA Publication Cards (Top-right info, Title, Description, Enter Button) */}
               <div className="space-y-3 min-w-0 max-w-full">
-                {visibleOvas.map((ova, ovaIdx) => (
-                  <motion.article
-                    key={ova.id}
-                    whileTap={{ scale: 0.99 }}
-                    className="p-3.5 bg-white border border-stone-200/90 rounded-2xl shadow-2xs space-y-2.5 min-w-0 max-w-full overflow-hidden"
-                  >
-                    {/* Top-right metadata with flex-wrap so it never overflows narrow screens */}
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-stone-500">
-                      <span className="px-2 py-0.5 bg-amber-500/15 text-amber-900 border border-amber-400/40 rounded-md font-bold">
-                        Módulo 0{ovaIdx + 1} · {ova.code}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span className="px-1.5 py-0.5 bg-stone-900 text-white rounded font-semibold">
-                          Ficha {ova.fichaCode}
+                {visibleOvas.map((ova, ovaIdx) => {
+                  const quizCount = ova.lessons.reduce(
+                    (acc, l) => acc + l.quiz.length,
+                    0
+                  );
+                  return (
+                    <motion.article
+                      key={ova.id}
+                      whileTap={{ scale: 0.99 }}
+                      className="p-3.5 bg-white border border-stone-200/90 rounded-2xl shadow-2xs space-y-2.5 min-w-0 max-w-full overflow-hidden"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-stone-500">
+                        <span className="px-2 py-0.5 bg-amber-500/15 text-amber-900 border border-amber-400/40 rounded-md font-bold">
+                          Módulo 0{ovaIdx + 1} · {ova.code}
                         </span>
-                        <span>·</span>
-                        <span>{ova.lessons.length} lec</span>
-                        <span>·</span>
-                        <span>{ova.estimatedHours}h</span>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span>{ova.lessons.length} lec</span>
+                          <span>·</span>
+                          <span>{quizCount} quices</span>
+                          <span>·</span>
+                          <span>{ova.estimatedHours}h</span>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Title */}
-                    <h2 className="text-[15px] font-bold text-stone-950 leading-snug font-display break-words">
-                      {ova.title}
-                    </h2>
+                      <h2 className="text-[15px] font-bold text-stone-950 leading-snug font-display break-words">
+                        {ova.title}
+                      </h2>
 
-                    {/* Description */}
-                    <p className="text-xs text-stone-600 leading-relaxed break-words">
-                      {ova.description}
-                    </p>
+                      {ova.authorName && (
+                        <div className="text-[11px] text-stone-500 flex items-center gap-1">
+                          <UserCheck className="w-3 h-3 text-[#1c5d43]" />
+                          <span>Autor: {ova.authorName}</span>
+                        </div>
+                      )}
 
-                    {/* Quick Lesson Preview Pills (Wrapped, no horizontal scroll) */}
-                    <div className="pt-0.5 flex flex-wrap gap-1.5">
-                      {ova.lessons.map((les) => (
+                      <p className="text-xs text-stone-600 leading-relaxed line-clamp-3 break-words">
+                        {ova.description}
+                      </p>
+
+                      <div className="pt-1 flex items-center justify-between gap-2">
                         <button
-                          key={les.id}
                           type="button"
-                          onClick={() => handleOpenOvaInReader(ova.id, les.id)}
-                          className="px-2 py-1 text-[10px] font-mono bg-stone-100 hover:bg-stone-200 active:bg-stone-300 text-stone-800 rounded-lg text-left transition-colors max-w-full truncate"
+                          onClick={() =>
+                            handleOpenOvaInReader(ova.id, ova.lessons[0]?.id)
+                          }
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-white bg-stone-900 active:bg-[#d94e34] rounded-xl transition-colors"
                         >
-                          L0{les.order}: {les.title}
+                          <span>Entrar a la OVA</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                         </button>
-                      ))}
-                    </div>
-
-                    {/* Enter OVA Button */}
-                    <div className="pt-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleOpenOvaInReader(ova.id, ova.lessons[0]?.id)
-                        }
-                        className="w-full py-2.5 px-4 text-xs font-semibold text-white bg-stone-900 active:bg-[#d94e34] hover:bg-[#d94e34] rounded-xl transition-colors flex items-center justify-center gap-1.5"
-                      >
-                        <span>Entrar a la OVA</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-                      </button>
-                    </div>
-                  </motion.article>
-                ))}
+                      </div>
+                    </motion.article>
+                  );
+                })}
               </div>
             </div>
           )}
 
-          {/* TAB 2: READER — CLEAN MOBILE LESSON VIEWER (ZERO HORIZONTAL SCROLL) */}
+          {/* TAB 2: READER — CLEAN MOBILE LESSON VIEWER & QUIZ */}
           {activeTab === 'reader' && currentOva && (
             <div className="p-3.5 space-y-3.5 min-w-0 max-w-full overflow-x-hidden">
-              {/* OVA Switcher & Wrapped Lesson Grid (No horizontal scroll) */}
               <div className="bg-white border border-stone-200/90 rounded-2xl p-3.5 space-y-2.5 shadow-2xs min-w-0 max-w-full">
                 <div className="flex items-center justify-between gap-2">
                   <button
@@ -451,7 +379,6 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                     <span>Catálogo</span>
                   </button>
 
-                  {/* Compact OVA Switcher Dropdown */}
                   <select
                     aria-label="Cambiar OVA activa"
                     value={currentOva.id}
@@ -470,7 +397,6 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                   {currentOva.title}
                 </h2>
 
-                {/* Wrapped Grid Lesson Selector (Eliminates horizontal scrolling) */}
                 <div className="grid grid-cols-3 gap-1.5 pt-0.5">
                   {currentOva.lessons.map((lesson) => {
                     const active = currentLesson?.id === lesson.id;
@@ -496,7 +422,6 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                 </div>
               </div>
 
-              {/* Active Lesson Content Card */}
               {currentLesson && (
                 <div className="bg-white border border-stone-200/90 rounded-2xl p-3.5 space-y-4 shadow-2xs min-w-0 max-w-full overflow-hidden">
                   <div className="border-b border-stone-100 pb-3 space-y-1 min-w-0">
@@ -514,17 +439,33 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                     )}
                   </div>
 
-                  {/* Notion-Style Blocks (Diagrams, Interactive JS Labs, Code & Text all fit 100% width) */}
                   <div className="min-w-0 max-w-full overflow-hidden">
                     <LessonBlocksRenderer lesson={currentLesson} />
                   </div>
 
-                  {/* Optional Self-Assessment Quiz */}
+                  {/* Interactive Self-Assessment Quiz */}
                   {currentLesson.quiz.length > 0 && (
                     <div className="pt-4 border-t border-stone-200 space-y-3 min-w-0 max-w-full">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700">
-                        Autoevaluación de la Lección
-                      </h4>
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1">
+                          <HelpCircle className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>Quiz de la Lección</span>
+                        </h4>
+                        {quizSubmitted && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuizAnswers({});
+                              setQuizSubmitted(false);
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Reintentar
+                          </button>
+                        )}
+                      </div>
+
                       {currentLesson.quiz.map((q, qIdx) => (
                         <div
                           key={q.id}
@@ -576,66 +517,8 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                         onClick={() => setQuizSubmitted(true)}
                         className="w-full py-2.5 text-xs font-semibold text-white bg-indigo-600 active:bg-indigo-700 rounded-xl"
                       >
-                        Verificar Respuestas
+                        Verificar Respuestas Correctas
                       </button>
-                    </div>
-                  )}
-
-                  {/* Optional Activity / Evidence Submission */}
-                  {currentLesson.activity && (
-                    <div className="pt-4 border-t border-stone-200 space-y-2.5 min-w-0 max-w-full">
-                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono">
-                        <span className="text-indigo-700 font-bold break-all">
-                          {currentLesson.activity.evidenceCode}
-                        </span>
-                        <span className="text-amber-800">
-                          Vence: {currentLesson.activity.dueDate}
-                        </span>
-                      </div>
-                      <div className="text-xs font-bold text-stone-900 break-words">
-                        {currentLesson.activity.title}
-                      </div>
-                      <p className="text-xs text-stone-600 leading-relaxed break-words">
-                        {currentLesson.activity.instructions}
-                      </p>
-                      {evidenceNotice && (
-                        <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg text-xs">
-                          {evidenceNotice}
-                        </div>
-                      )}
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          if (!evidenceUrl.trim() || !currentLesson.activity)
-                            return;
-                          onSubmitActivityEvidence(
-                            activeLearner.id,
-                            currentOva.id,
-                            currentLesson.id,
-                            currentLesson.activity.id,
-                            evidenceUrl.trim()
-                          );
-                          setEvidenceUrl('');
-                          setEvidenceNotice('Evidencia enviada correctamente.');
-                          setTimeout(() => setEvidenceNotice(null), 3500);
-                        }}
-                        className="flex flex-col sm:flex-row gap-2 pt-1"
-                      >
-                        <input
-                          type="text"
-                          value={evidenceUrl}
-                          onChange={(e) => setEvidenceUrl(e.target.value)}
-                          placeholder="URL de entrega (GitHub / Drive)..."
-                          className="w-full sm:flex-1 px-3 py-2.5 text-xs bg-stone-50 border border-stone-300 rounded-xl min-w-0"
-                        />
-                        <button
-                          type="submit"
-                          className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-white bg-emerald-600 active:bg-emerald-700 rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Enviar Evidencia</span>
-                        </button>
-                      </form>
                     </div>
                   )}
 
@@ -669,94 +552,30 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
             </div>
           )}
 
-          {/* TAB 2.5: BRAIN 3D — KARPATHY BRAIN STUDIO ADAPTED FOR ANDROID TOUCH */}
+          {/* TAB 3: BRAIN 3D */}
           {activeTab === 'brain' && (
             <div className="p-2.5 space-y-3 min-w-0 max-w-full overflow-x-hidden">
               <KarpathyBrainStudio
                 ovas={ovas}
+                currentUser={currentUser}
                 onUpdateOvas={onUpdateOvas}
                 compactMobile
               />
             </div>
           )}
 
-          {/* TAB 3: ANNOUNCEMENTS — SLIM MOBILE DEADLINES & RECENT PUBLICATIONS */}
-          {activeTab === 'announcements' && (
-            <div className="p-3.5 space-y-5 min-w-0 max-w-full overflow-x-hidden">
-              <div className="space-y-2.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#d94e34] shrink-0" />
-                  <span>Fechas de Evidencias ({evidenceDeadlines.length})</span>
-                </div>
-                {evidenceDeadlines.map((ev) => (
-                  <div
-                    key={ev.id}
-                    onClick={() =>
-                      handleOpenOvaInReader(ev.ova.id, ev.lesson.id)
-                    }
-                    className="p-3.5 bg-white border border-stone-200/90 rounded-xl space-y-1 cursor-pointer active:bg-stone-50 min-w-0 max-w-full overflow-hidden"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono">
-                      <span className="font-semibold text-stone-600 break-all">
-                        Ficha {ev.ova.fichaCode} · {ev.evidenceCode}
-                      </span>
-                      <span className="px-2 py-0.5 rounded bg-[#d94e34]/15 text-[#b8371f] font-bold shrink-0">
-                        {ev.dueDate}
-                      </span>
-                    </div>
-                    <div className="text-xs font-bold text-stone-950 break-words">
-                      {ev.title}
-                    </div>
-                    <div className="text-[11px] text-stone-500 break-words">
-                      {ev.ova.title} · Lección 0{ev.lesson.order}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="space-y-2.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#1c5d43] shrink-0" />
-                  <span>Publicaciones Recientes</span>
-                </div>
-                {publishedOvas.map((ova) => (
-                  <div
-                    key={ova.id}
-                    onClick={() =>
-                      handleOpenOvaInReader(ova.id, ova.lessons[0]?.id)
-                    }
-                    className="p-3.5 bg-white border border-stone-200/90 rounded-xl space-y-1 cursor-pointer active:bg-stone-50 min-w-0 max-w-full overflow-hidden"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono">
-                      <span className="text-[#1c5d43] font-semibold">
-                        Publicado · {ova.updatedAt}
-                      </span>
-                      <span className="text-stone-500">
-                        Ficha {ova.fichaCode}
-                      </span>
-                    </div>
-                    <div className="text-xs font-bold text-stone-900 break-words">
-                      {ova.title}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: BUILDER — MOBILE OVA AUTHORING IN-SITU (ZERO HORIZONTAL SCROLL) */}
+          {/* TAB 4: BUILDER — MOBILE OVA AUTHORING IN-SITU */}
           {activeTab === 'builder' && (
             <div className="p-3.5 space-y-3.5 min-w-0 max-w-full overflow-x-hidden">
               {!isInstructorAuth ? (
                 <div className="p-6 bg-white border border-stone-200 rounded-2xl text-center space-y-3">
                   <Lock className="w-8 h-8 text-stone-400 mx-auto" />
                   <h3 className="text-sm font-bold text-stone-900">
-                    Autoría Móvil de OVAs (Modo Instructor)
+                    Autoría Móvil de OVAs (SysAdmin e Instructores)
                   </h3>
                   <p className="text-xs text-stone-500 leading-relaxed">
-                    Inicia sesión como docente para crear OVAs y editar textos,
-                    código, diagramas y gráficos interactivos en el mismo lugar
-                    desde tu dispositivo Android.
+                    Inicia sesión como instructor o sysadmin para crear tus OVAs,
+                    quices con respuestas correctas y tu propio Brain.
                   </p>
                   <button
                     type="button"
@@ -780,7 +599,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                     >
                       {ovas.map((o) => (
                         <option key={o.id} value={o.id}>
-                          Ficha {o.fichaCode} · {o.title}
+                          {o.code} · {o.title}
                         </option>
                       ))}
                     </select>
@@ -827,7 +646,6 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                         className="w-full px-3 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg min-w-0"
                       />
 
-                      {/* Wrapped Lesson Pills + Add Clean Lesson (Zero horizontal scroll) */}
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         {currentOva.lessons.map((l) => (
                           <button
@@ -878,8 +696,8 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
           )}
         </div>
 
-        {/* 3. NATIVE ANDROID BOTTOM TAB NAVIGATION BAR */}
-        <nav className="bg-white border-t border-stone-200 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shrink-0 z-20">
+        {/* 3. NATIVE ANDROID BOTTOM TAB NAVIGATION BAR (4 Tabs: OVAs, Lectura+Quiz, Brain 3D, Autoría) */}
+        <nav className="bg-white border-t border-stone-200 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 shrink-0 z-20">
           <button
             type="button"
             onClick={() => setActiveTab('home')}
@@ -903,7 +721,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
             }`}
           >
             <BookOpen className="w-4 h-4 mb-0.5 shrink-0" />
-            <span>Lectura</span>
+            <span>Estudiar</span>
           </button>
 
           <button
@@ -921,19 +739,6 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveTab('announcements')}
-            className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-colors truncate ${
-              activeTab === 'announcements'
-                ? 'text-[#d94e34] bg-[#d94e34]/10'
-                : 'text-stone-500 hover:text-stone-900'
-            }`}
-          >
-            <Bell className="w-4 h-4 mb-0.5 shrink-0" />
-            <span>Anuncios</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveTab('builder')}
             className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-colors truncate ${
               activeTab === 'builder'
@@ -942,7 +747,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
             }`}
           >
             <FileEdit className="w-4 h-4 mb-0.5 shrink-0" />
-            <span>Editar</span>
+            <span>Autoría</span>
           </button>
         </nav>
       </div>

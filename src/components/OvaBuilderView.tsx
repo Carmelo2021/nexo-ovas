@@ -28,6 +28,7 @@ import {
   LessonMacroSectionId,
   OVA,
   QuizQuestion,
+  UserDocument,
 } from '../types/ova';
 import {
   blocksToMarkdown,
@@ -38,6 +39,7 @@ import {
 interface OvaBuilderViewProps {
   ovas: OVA[];
   nodes: GraphNode[];
+  currentUser?: UserDocument | null;
   onUpdateOvas: React.Dispatch<React.SetStateAction<OVA[]>>;
   onUpdateNodes?: React.Dispatch<React.SetStateAction<GraphNode[]>>;
   onOpenPrintGuide: (ovaId: string) => void;
@@ -48,6 +50,7 @@ interface OvaBuilderViewProps {
 export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
   ovas,
   nodes,
+  currentUser,
   onUpdateOvas,
   onUpdateNodes,
   onOpenPrintGuide,
@@ -65,7 +68,6 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
 
   const DEFAULT_MACRO_ORDER: LessonMacroSectionId[] = [
     'blocks',
-    'activity',
     'quiz',
   ];
 
@@ -84,16 +86,17 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
     const firstLessonId = `les-${Date.now()}-1`;
     const newOva: OVA = {
       id: newOvaId,
+      ownerId: currentUser?.id ?? 'usr-inst-1',
+      authorName: currentUser?.instructorName ?? 'Instructor SENA',
       code: `OVA-SENA-${new Date().getFullYear()}-0${ovas.length + 1}`,
       title: 'Nuevo Objeto Virtual de Aprendizaje (OVA)',
-      fichaCode: '2874512',
       programName: 'Tecnólogo en Análisis y Desarrollo de Software (ADSO)',
       competence: '',
       learningOutcome: '',
       status: 'published',
       description: '',
       estimatedHours: 16,
-      updatedAt: '2026-11-09',
+      updatedAt: new Date().toISOString().slice(0, 10),
       lessons: [
         {
           id: firstLessonId,
@@ -105,7 +108,6 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
           blocks: [],
           linkedNodeIds: [],
           quiz: [],
-          activity: undefined,
         },
       ],
     };
@@ -139,7 +141,6 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
       blocks: [],
       linkedNodeIds: [],
       quiz: [],
-      activity: undefined,
     };
 
     handleUpdateSelectedOva({
@@ -253,7 +254,7 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
             : undefined,
         linkedOvaId: selectedOva.id,
         linkedLessonId: selectedLesson.id,
-        tags: ['OVA', `Ficha ${selectedOva.fichaCode}`, 'Sincronizado'],
+        tags: ['OVA', selectedOva.code, 'Sincronizado'],
         updatedAt: '2026-11-09',
       };
       onUpdateNodes((prev) => [...prev, newNode]);
@@ -294,14 +295,30 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
     if (!selectedLesson) return;
     const newQ: QuizQuestion = {
       id: `q-${Date.now()}`,
-      question: 'Nueva pregunta de autoevaluación para el aprendiz',
+      question: 'Nueva pregunta de quiz para comprobar el concepto',
+      questionType: 'single_choice',
       options: [
         'Opción correcta del concepto estudiado',
         'Opción incorrecta A',
         'Opción incorrecta B',
       ],
       correctIndex: 0,
-      explanation: 'Retroalimentación inmediata al responder.',
+      explanation: 'Justificación de la respuesta correcta almacenada por el instructor.',
+    };
+    handleUpdateSelectedLesson({
+      quiz: [...selectedLesson.quiz, newQ],
+    });
+  };
+
+  const handleAddTrueFalseQuestion = () => {
+    if (!selectedLesson) return;
+    const newQ: QuizQuestion = {
+      id: `q-tf-${Date.now()}`,
+      question: 'Afirmación de Verdadero o Falso sobre esta lección',
+      questionType: 'true_false',
+      options: ['Verdadero', 'Falso'],
+      correctIndex: 0,
+      explanation: 'Explicación de por qué la afirmación es verdadera o falsa.',
     };
     handleUpdateSelectedLesson({
       quiz: [...selectedLesson.quiz, newQ],
@@ -315,13 +332,12 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${selectedOva.title} — Paquete LMS SENA (Ficha ${selectedOva.fichaCode})</title>
+  <title>${selectedOva.title} — Paquete LMS SENA (${selectedOva.code})</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 32px; line-height: 1.6; }
     .container { max-width: 920px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 36px; }
     .meta { font-size: 13px; color: #475569; border-bottom: 1px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 24px; }
     .lesson { border-top: 1px solid #e2e8f0; padding-top: 24px; margin-top: 24px; }
-    .activity { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-top: 16px; }
     h1, h2, h3 { color: #0f172a; }
     pre { background: #0f172a; color: #f8fafc; padding: 12px; border-radius: 8px; overflow-x: auto; }
   </style>
@@ -329,7 +345,8 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
 <body>
   <div class="container">
     <div class="meta">
-      <strong>SENA · Objeto Virtual de Aprendizaje (OVA)</strong> · Código: ${selectedOva.code} · Ficha: ${selectedOva.fichaCode}<br/>
+      <strong>SENA · Objeto Virtual de Aprendizaje (OVA)</strong> · Código: ${selectedOva.code}<br/>
+      Autor: ${selectedOva.authorName || 'Instructor SENA'}<br/>
       Programa: ${selectedOva.programName}<br/>
       Competencia: ${selectedOva.competence}<br/>
       Resultado de Aprendizaje: ${selectedOva.learningOutcome}
@@ -343,15 +360,6 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
         <h2>Lección ${l.order}: ${l.title} (${l.durationMinutes} min)</h2>
         <p><em>${l.summary}</em></p>
         <div>${l.contentMarkdown.replace(/\n/g, '<br/>')}</div>
-        ${
-          l.activity
-            ? `<div class="activity">
-                <strong>Evidencia Requerida (${l.activity.evidenceType}): ${l.activity.evidenceCode} — ${l.activity.title}</strong>
-                <p>${l.activity.instructions}</p>
-                <small>Fecha límite: ${l.activity.dueDate} · Entregable: ${l.activity.deliverableFormat}</small>
-               </div>`
-            : ''
-        }
       </div>`
       )
       .join('')}
@@ -363,7 +371,7 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${selectedOva.code}_Ficha_${selectedOva.fichaCode}_LMS.html`;
+    a.download = `${selectedOva.code}_LMS.html`;
     a.click();
     URL.revokeObjectURL(url);
 
@@ -377,7 +385,7 @@ export const OvaBuilderView: React.FC<OvaBuilderViewProps> = ({
     if (!selectedOva) return;
     const md = `---
 codigo_ova: "${selectedOva.code}"
-ficha_sena: "${selectedOva.fichaCode}"
+autor: "${selectedOva.authorName || 'Instructor SENA'}"
 programa: "${selectedOva.programName}"
 competencia: "${selectedOva.competence}"
 rap: "${selectedOva.learningOutcome}"
@@ -394,16 +402,6 @@ ${selectedOva.lessons
 > ${l.summary}
 
 ${l.contentMarkdown}
-
-${
-  l.activity
-    ? `### Evidencia SENA: ${l.activity.evidenceCode} — ${l.activity.title}
-- **Tipo**: ${l.activity.evidenceType}
-- **Fecha límite**: ${l.activity.dueDate}
-- **Instrucciones**: ${l.activity.instructions}
-`
-    : ''
-}
 `
   )
   .join('\n---\n\n')}
@@ -423,7 +421,33 @@ ${
     setTimeout(() => setExportMessage(null), 4000);
   };
 
-  if (!selectedOva) return null;
+  if (!selectedOva) {
+    return (
+      <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-4 max-w-xl mx-auto my-8 shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center mx-auto">
+          <BookOpen className="w-6 h-6" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-lg font-bold text-slate-900">
+            Estudio de Autoría Listo — {currentUser?.instructorName ?? 'Instructor'}
+          </h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Aún no tienes Objetos Virtuales de Aprendizaje (OVAs) creados bajo tu
+            cuenta. Crea tu primera OVA para estructurar lecciones, ejercicios
+            interactivos y tu banco de quices con respuestas correctas.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleCreateOva}
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-xs"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Crear Mi Primera OVA y Banco de Quices</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -522,7 +546,7 @@ ${
                   >
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1">
                       <span className="font-mono font-medium text-indigo-700">
-                        Ficha {ova.fichaCode}
+                        {ova.code}
                       </span>
                       <span>
                         {ova.lessons.length} lecciones · {ova.estimatedHours} h
@@ -660,13 +684,7 @@ ${
                         isCurrent ? 'text-slate-300' : 'text-slate-500'
                       }`}
                     >
-                      <span>{lesson.quiz.length} preguntas</span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        {lesson.activity
-                          ? `Evidencia: ${lesson.activity.dueDate}`
-                          : 'Sin evidencia asignada'}
-                      </span>
+                      <span>{lesson.quiz.length} preguntas de quiz con respuesta correcta</span>
                     </div>
                   </div>
                 );
@@ -732,7 +750,7 @@ ${
             <details className="group pt-2 border-t border-slate-100">
               <summary className="cursor-pointer text-xs font-semibold text-slate-600 hover:text-indigo-600 select-none flex items-center justify-between">
                 <span>
-                  Ficha Técnica Curricular SENA (Ficha {selectedOva.fichaCode} · {selectedOva.programName})
+                  Metadatos Curriculares SENA ({selectedOva.programName})
                 </span>
                 <span className="text-[11px] font-normal text-slate-400 group-open:hidden">
                   Mostrar metadatos curriculares ▾
@@ -742,20 +760,7 @@ ${
                 </span>
               </summary>
               <div className="pt-3 space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Ficha de Caracterización SENA
-                    </label>
-                    <input
-                      type="text"
-                      value={selectedOva.fichaCode}
-                      onChange={(e) =>
-                        handleUpdateSelectedOva({ fichaCode: e.target.value })
-                      }
-                      className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
-                    />
-                  </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="md:col-span-2">
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Programa de Formación
@@ -866,12 +871,8 @@ ${
                 title: 'Nodos Vinculados',
                 badge: '',
               },
-              activity: {
-                title: 'Actividad Evaluable / Evidencia SENA',
-                badge: selectedLesson.activity ? 'Configurada' : 'Opcional',
-              },
               quiz: {
-                title: 'Cuestionario Interactivo de Autoevaluación',
+                title: 'Banco de Quices y Respuestas Correctas de la Lección',
                 badge: `${selectedLesson.quiz.length} preguntas`,
               },
             };
@@ -1093,37 +1094,22 @@ ${
                       <span>+ Nueva Sección</span>
                     </button>
 
-                    {!selectedLesson.activity && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleUpdateSelectedLesson({
-                            activity: {
-                              id: `act-${Date.now()}`,
-                              title: 'Nueva Evidencia Evaluable',
-                              evidenceCode: 'GA1-220501096-AA1-EV01',
-                              evidenceType: 'Producto',
-                              instructions:
-                                'Describe las instrucciones de entrega...',
-                              dueDate: '2026-11-30',
-                              deliverableFormat: 'Repositorio GitHub / PDF',
-                            },
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700 rounded-lg transition-colors"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>+ Sección Evidencia</span>
-                      </button>
-                    )}
-
                     <button
                       type="button"
                       onClick={handleAddQuizQuestion}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 rounded-lg transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>+ Pregunta Quiz</span>
+                      <span>+ Pregunta Selección Múltiple</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleAddTrueFalseQuestion}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700 rounded-lg transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>+ Verdadero / Falso</span>
                     </button>
                   </div>
                 </div>
@@ -1157,190 +1143,6 @@ ${
                       );
                     }
 
-                    if (secId === 'activity') {
-                      return (
-                        <div
-                          key={secId}
-                          className={`rounded-xl border transition-all ${
-                            isHidden
-                              ? 'border-dashed border-amber-400 bg-amber-50/20'
-                              : 'border-slate-200 bg-slate-50/60'
-                          }`}
-                        >
-                          {renderMacroSectionHeader(secId, secIdx)}
-                          {!isCollapsed && (
-                            <div className="p-4 space-y-3">
-                              {!selectedLesson.activity ? (
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                                  <span>
-                                    Esta sección de actividad/evidencia aún no
-                                    tiene datos configurados.
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleUpdateSelectedLesson({
-                                        activity: {
-                                          id: `act-${Date.now()}`,
-                                          title: '',
-                                          evidenceCode: '',
-                                          evidenceType: 'Producto',
-                                          instructions: '',
-                                          dueDate: '2026-11-15',
-                                          deliverableFormat: '',
-                                        },
-                                      })
-                                    }
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-lg"
-                                  >
-                                    <Plus className="w-3.5 h-3.5" />
-                                    Configurar Actividad / Evidencia
-                                  </button>
-                                </div>
-                              ) : (
-                                <>
-                                  <div className="flex items-center justify-between">
-                                    <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                                      Parámetros del Entregable SENA
-                                    </h4>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleUpdateSelectedLesson({
-                                          activity: undefined,
-                                        })
-                                      }
-                                      className="text-xs text-red-600 hover:underline"
-                                    >
-                                      Quitar evidencia
-                                    </button>
-                                  </div>
-
-                                  <div className="space-y-3 pt-2 border-t border-slate-200">
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                      <div>
-                                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                          Código Evidencia SENA
-                                        </label>
-                                        <input
-                                          type="text"
-                                          value={
-                                            selectedLesson.activity.evidenceCode
-                                          }
-                                          onChange={(e) =>
-                                            handleUpdateSelectedLesson({
-                                              activity: {
-                                                ...selectedLesson.activity!,
-                                                evidenceCode: e.target.value,
-                                              },
-                                            })
-                                          }
-                                          placeholder="Ej. GA1-220501096-AA1-EV01"
-                                          className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg"
-                                        />
-                                      </div>
-                                      <div>
-                                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                          Tipo de Evidencia
-                                        </label>
-                                        <select
-                                          value={
-                                            selectedLesson.activity.evidenceType
-                                          }
-                                          onChange={(e) =>
-                                            handleUpdateSelectedLesson({
-                                              activity: {
-                                                ...selectedLesson.activity!,
-                                                evidenceType: e.target.value as
-                                                  | 'Conocimiento'
-                                                  | 'Desempeño'
-                                                  | 'Producto',
-                                              },
-                                            })
-                                          }
-                                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
-                                        >
-                                          <option value="Conocimiento">
-                                            Conocimiento
-                                          </option>
-                                          <option value="Desempeño">
-                                            Desempeño
-                                          </option>
-                                          <option value="Producto">
-                                            Producto
-                                          </option>
-                                        </select>
-                                      </div>
-                                      <div>
-                                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                          Fecha Límite de Envío
-                                        </label>
-                                        <input
-                                          type="date"
-                                          value={selectedLesson.activity.dueDate}
-                                          onChange={(e) =>
-                                            handleUpdateSelectedLesson({
-                                              activity: {
-                                                ...selectedLesson.activity!,
-                                                dueDate: e.target.value,
-                                              },
-                                            })
-                                          }
-                                          className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg"
-                                        />
-                                      </div>
-                                    </div>
-
-                                    <div>
-                                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                        Título de la Evidencia
-                                      </label>
-                                      <input
-                                        type="text"
-                                        value={selectedLesson.activity.title}
-                                        onChange={(e) =>
-                                          handleUpdateSelectedLesson({
-                                            activity: {
-                                              ...selectedLesson.activity!,
-                                              title: e.target.value,
-                                            },
-                                          })
-                                        }
-                                        placeholder="Título de la actividad o entregable..."
-                                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
-                                      />
-                                    </div>
-
-                                    <div>
-                                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                        Instrucciones Detalladas de Entrega
-                                      </label>
-                                      <textarea
-                                        rows={2}
-                                        value={
-                                          selectedLesson.activity.instructions
-                                        }
-                                        onChange={(e) =>
-                                          handleUpdateSelectedLesson({
-                                            activity: {
-                                              ...selectedLesson.activity!,
-                                              instructions: e.target.value,
-                                            },
-                                          })
-                                        }
-                                        placeholder="Describe los criterios de entrega..."
-                                        className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg"
-                                      />
-                                    </div>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    }
-
                     if (secId === 'quiz') {
                       return (
                         <div
@@ -1353,28 +1155,42 @@ ${
                         >
                           {renderMacroSectionHeader(secId, secIdx)}
                           {!isCollapsed && (
-                            <div className="p-4 space-y-3">
-                              <div className="flex items-center justify-between">
+                            <div className="p-4 space-y-3.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs text-slate-600">
-                                  Preguntas de selección múltiple para
-                                  autoevaluación del aprendiz
+                                  Crea tus preguntas y marca con el botón radial la{' '}
+                                  <strong className="text-emerald-700">
+                                    Respuesta Correcta
+                                  </strong>{' '}
+                                  que quedará almacenada en el documento NoSQL de la OVA.
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={handleAddQuizQuestion}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50"
-                                >
-                                  <Plus className="w-3.5 h-3.5" /> Añadir
-                                  Pregunta
-                                </button>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={handleAddQuizQuestion}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" /> Selección Múltiple
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={handleAddTrueFalseQuestion}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-white border border-emerald-200 rounded-lg hover:bg-emerald-50"
+                                  >
+                                    <Plus className="w-3.5 h-3.5" /> Verdadero / Falso
+                                  </button>
+                                </div>
                               </div>
 
                               {selectedLesson.quiz.map((q, qIdx) => (
                                 <div
                                   key={q.id}
-                                  className="p-3.5 bg-white border border-slate-200 rounded-lg space-y-2"
+                                  className="p-4 bg-white border border-slate-200 rounded-xl space-y-3 shadow-2xs"
                                 >
                                   <div className="flex items-center justify-between gap-2">
+                                    <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded shrink-0">
+                                      Pregunta #{qIdx + 1}
+                                    </span>
                                     <input
                                       type="text"
                                       value={q.question}
@@ -1392,7 +1208,8 @@ ${
                                           quiz: updatedQuiz,
                                         });
                                       }}
-                                      className="flex-1 px-2.5 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded"
+                                      placeholder="Enunciado de la pregunta..."
+                                      className="flex-1 px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
                                     />
                                     <button
                                       type="button"
@@ -1404,61 +1221,161 @@ ${
                                         })
                                       }
                                       className="text-slate-400 hover:text-red-600 p-1"
+                                      title="Eliminar pregunta"
                                     >
-                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <Trash2 className="w-4 h-4" />
                                     </button>
                                   </div>
 
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                    {q.options.map((opt, optIdx) => (
-                                      <div
-                                        key={optIdx}
-                                        className="flex items-center gap-1.5"
-                                      >
-                                        <input
-                                          type="radio"
-                                          name={`correct-${q.id}`}
-                                          checked={q.correctIndex === optIdx}
-                                          onChange={() => {
-                                            const updatedQuiz =
-                                              selectedLesson.quiz.map(
-                                                (item, idx) =>
-                                                  idx === qIdx
-                                                    ? {
-                                                        ...item,
-                                                        correctIndex: optIdx,
-                                                      }
-                                                    : item
-                                              );
-                                            handleUpdateSelectedLesson({
-                                              quiz: updatedQuiz,
-                                            });
-                                          }}
-                                        />
-                                        <input
-                                          type="text"
-                                          value={opt}
-                                          onChange={(e) => {
-                                            const newOpts = [...q.options];
-                                            newOpts[optIdx] = e.target.value;
-                                            const updatedQuiz =
-                                              selectedLesson.quiz.map(
-                                                (item, idx) =>
-                                                  idx === qIdx
-                                                    ? {
-                                                        ...item,
-                                                        options: newOpts,
-                                                      }
-                                                    : item
-                                              );
-                                            handleUpdateSelectedLesson({
-                                              quiz: updatedQuiz,
-                                            });
-                                          }}
-                                          className="flex-1 px-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded"
-                                        />
-                                      </div>
-                                    ))}
+                                  <div className="space-y-2">
+                                    {q.options.map((opt, optIdx) => {
+                                      const isCorrect = q.correctIndex === optIdx;
+                                      return (
+                                        <div
+                                          key={optIdx}
+                                          className={`flex items-center gap-2 p-2 rounded-lg border ${
+                                            isCorrect
+                                              ? 'bg-emerald-50/70 border-emerald-400'
+                                              : 'bg-slate-50/60 border-slate-200'
+                                          }`}
+                                        >
+                                          <input
+                                            type="radio"
+                                            name={`correct-${q.id}`}
+                                            checked={isCorrect}
+                                            onChange={() => {
+                                              const updatedQuiz =
+                                                selectedLesson.quiz.map(
+                                                  (item, idx) =>
+                                                    idx === qIdx
+                                                      ? {
+                                                          ...item,
+                                                          correctIndex: optIdx,
+                                                        }
+                                                      : item
+                                                );
+                                              handleUpdateSelectedLesson({
+                                                quiz: updatedQuiz,
+                                              });
+                                            }}
+                                            title="Marcar como respuesta correcta"
+                                          />
+                                          <input
+                                            type="text"
+                                            value={opt}
+                                            onChange={(e) => {
+                                              const newOpts = [...q.options];
+                                              newOpts[optIdx] = e.target.value;
+                                              const updatedQuiz =
+                                                selectedLesson.quiz.map(
+                                                  (item, idx) =>
+                                                    idx === qIdx
+                                                      ? {
+                                                          ...item,
+                                                          options: newOpts,
+                                                        }
+                                                      : item
+                                                );
+                                              handleUpdateSelectedLesson({
+                                                quiz: updatedQuiz,
+                                              });
+                                            }}
+                                            className="flex-1 px-2.5 py-1 text-xs bg-white border border-slate-200 rounded"
+                                          />
+                                          {isCorrect ? (
+                                            <span className="px-2 py-0.5 text-[10px] font-mono font-bold bg-emerald-600 text-white rounded shrink-0">
+                                              ✓ Correcta
+                                            </span>
+                                          ) : (
+                                            q.options.length > 2 && (
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const newOpts =
+                                                    q.options.filter(
+                                                      (_, i) => i !== optIdx
+                                                    );
+                                                  const nextCorrect =
+                                                    q.correctIndex >=
+                                                    newOpts.length
+                                                      ? 0
+                                                      : q.correctIndex;
+                                                  const updatedQuiz =
+                                                    selectedLesson.quiz.map(
+                                                      (item, idx) =>
+                                                        idx === qIdx
+                                                          ? {
+                                                              ...item,
+                                                              options: newOpts,
+                                                              correctIndex:
+                                                                nextCorrect,
+                                                            }
+                                                          : item
+                                                    );
+                                                  handleUpdateSelectedLesson({
+                                                    quiz: updatedQuiz,
+                                                  });
+                                                }}
+                                                className="text-[11px] text-slate-400 hover:text-red-600 px-1.5"
+                                                title="Quitar opción"
+                                              >
+                                                ✕
+                                              </button>
+                                            )
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const newOpts = [
+                                          ...q.options,
+                                          `Opción ${q.options.length + 1}`,
+                                        ];
+                                        const updatedQuiz =
+                                          selectedLesson.quiz.map((item, idx) =>
+                                            idx === qIdx
+                                              ? { ...item, options: newOpts }
+                                              : item
+                                          );
+                                        handleUpdateSelectedLesson({
+                                          quiz: updatedQuiz,
+                                        });
+                                      }}
+                                      className="text-[11px] font-semibold text-indigo-600 hover:underline"
+                                    >
+                                      + Añadir opción de respuesta
+                                    </button>
+                                  </div>
+
+                                  <div className="pt-1">
+                                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                                      Explicación Pedagógica de la Respuesta Correcta:
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={q.explanation}
+                                      onChange={(e) => {
+                                        const updatedQuiz =
+                                          selectedLesson.quiz.map((item, idx) =>
+                                            idx === qIdx
+                                              ? {
+                                                  ...item,
+                                                  explanation: e.target.value,
+                                                }
+                                              : item
+                                          );
+                                        handleUpdateSelectedLesson({
+                                          quiz: updatedQuiz,
+                                        });
+                                      }}
+                                      placeholder="Explica por qué la opción marcada es la respuesta correcta..."
+                                      className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700"
+                                    />
                                   </div>
                                 </div>
                               ))}
