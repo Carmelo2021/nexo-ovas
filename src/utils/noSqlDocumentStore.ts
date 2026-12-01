@@ -13,15 +13,15 @@ import {
 } from '../types/ova';
 
 export const NOSQL_COLLECTION_KEYS = {
-  USERS: 'nexoova_nosql_users_v5_vanilla_js',
-  OVAS: 'nexoova_nosql_ovas_v5_vanilla_js',
-  GRAPH_NODES: 'nexoova_sena_nodes_v5_vanilla_js',
-  GRAPH_EDGES: 'nexoova_sena_edges_v5_vanilla_js',
-  GRAPH_REGIONS: 'nexoova_sena_regions_v5_vanilla_js',
-  BRAIN_NODES: 'nexoova_karpathy_brain_nodes_v5_vanilla_js',
-  BRAIN_EDGES: 'nexoova_karpathy_brain_edges_v5_vanilla_js',
-  BRAIN_ZONES: 'nexoova_karpathy_brain_zones_v5_vanilla_js',
-  ACTIVE_USER_ID: 'nexoova_nosql_active_user_id_v5_vanilla_js',
+  USERS: 'nexoova_nosql_users_v6_dom_ova',
+  OVAS: 'nexoova_nosql_ovas_v6_dom_ova',
+  GRAPH_NODES: 'nexoova_sena_nodes_v6_dom_ova',
+  GRAPH_EDGES: 'nexoova_sena_edges_v6_dom_ova',
+  GRAPH_REGIONS: 'nexoova_sena_regions_v6_dom_ova',
+  BRAIN_NODES: 'nexoova_karpathy_brain_nodes_v6_dom_ova',
+  BRAIN_EDGES: 'nexoova_karpathy_brain_edges_v6_dom_ova',
+  BRAIN_ZONES: 'nexoova_karpathy_brain_zones_v6_dom_ova',
+  ACTIVE_USER_ID: 'nexoova_nosql_active_user_id_v6_dom_ova',
 } as const;
 
 export interface MongoAtlasConnectionStatus {

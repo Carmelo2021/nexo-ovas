@@ -45,6 +45,7 @@ import {
   HoverPreviewTrigger,
   NotionNodeBlockEditor,
 } from './NotionLessonBlocks';
+import { CanvasOvaEditorDrawer } from './CanvasOvaEditorDrawer';
 
 interface KnowledgeGraphCanvasProps {
   nodes: GraphNode[];
@@ -155,7 +156,77 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
   // Collapsible and Resizable Right Inspector Panel State
   const [isInspectorOpen, setIsInspectorOpen] = useState<boolean>(true);
   const [inspectorWidth, setInspectorWidth] = useState<number>(460);
-  const [ isResizingInspector, setIsResizingInspector ] = useState<boolean>(false);
+  const [isResizingInspector, setIsResizingInspector] = useState<boolean>(false);
+
+  // Slide-out Right-to-Left OVA Editor Drawer over the Graph Canvas
+  const [isOvaEditorDrawerOpen, setIsOvaEditorDrawerOpen] =
+    useState<boolean>(false);
+  const [drawerOvaId, setDrawerOvaId] = useState<string>(ovas[0]?.id ?? '');
+  const [drawerLessonId, setDrawerLessonId] = useState<string>(
+    ovas[0]?.lessons[0]?.id ?? ''
+  );
+
+  const handleReloadGraphCanvasFromOva = (editedOva: OVA) => {
+    const linkedRegion = regions.find((r) => r.linkedOvaId === editedOva.id);
+    const today = new Date().toISOString().slice(0, 10);
+
+    onUpdateNodes((prevNodes) => {
+      const nextNodes = [...prevNodes];
+      editedOva.lessons.forEach((lesson, lIdx) => {
+        const lessonBlocks = ensureLessonBlocks(lesson);
+        const existingIdx = nextNodes.findIndex(
+          (n) =>
+            n.linkedLessonId === lesson.id ||
+            lesson.linkedNodeIds.includes(n.id)
+        );
+        if (existingIdx >= 0) {
+          const existing = nextNodes[existingIdx];
+          nextNodes[existingIdx] = {
+            ...existing,
+            title: lesson.title,
+            blocks: lessonBlocks.map((b) => ({
+              ...b,
+              sourceNodeId: existing.id,
+            })),
+            content: blocksToMarkdown(lessonBlocks),
+            quizQuestions:
+              lesson.quiz.length > 0 ? [...lesson.quiz] : existing.quizQuestions,
+            linkedOvaId: editedOva.id,
+            linkedLessonId: lesson.id,
+            researchStatus: 'in_ova',
+            updatedAt: today,
+          };
+        } else {
+          const newNodeId = `node-${editedOva.id}-${lesson.id}`;
+          nextNodes.push({
+            id: newNodeId,
+            ownerId: currentUser?.id ?? editedOva.ownerId ?? 'usr-inst-1',
+            title: lesson.title,
+            type: lessonBlocks.some((b) => b.type === 'code')
+              ? 'code'
+              : 'markdown',
+            researchStatus: 'in_ova',
+            x: (linkedRegion?.x ?? 80) + 40 + (lIdx % 4) * 340,
+            y: (linkedRegion?.y ?? 120) + 95 + Math.floor(lIdx / 4) * 200,
+            regionId: linkedRegion?.id,
+            linkedOvaId: editedOva.id,
+            linkedLessonId: lesson.id,
+            tags: ['OVA', editedOva.code],
+            updatedAt: today,
+            content: blocksToMarkdown(lessonBlocks),
+            blocks: lessonBlocks.map((b) => ({ ...b, sourceNodeId: newNodeId })),
+            quizQuestions: lesson.quiz.length > 0 ? [...lesson.quiz] : undefined,
+          });
+        }
+      });
+      return nextNodes;
+    });
+
+    setPromoteFeedback(
+      `Lienzo en Grafo recargado con los últimos cambios de "${editedOva.title}".`
+    );
+    window.setTimeout(() => setPromoteFeedback(null), 4000);
+  };
 
   // Dragging state for nodes, regions (with associated child nodes), region resize, or canvas pan
   const [dragState, setDragState] = useState<{
@@ -1392,6 +1463,23 @@ export const KnowledgeGraphCanvas: React.FC<KnowledgeGraphCanvasProps> = ({
             <span aria-hidden="true">·</span>
             <span>{regions.length} Regiones</span>
           </div>
+
+          {/* Right-Edge Collapsible OVA Editor Drawer (Slides left over the Graph Canvas; reloads & retracts on demand) */}
+          {ovas.length > 0 && (
+            <CanvasOvaEditorDrawer
+              isOpen={isOvaEditorDrawerOpen}
+              onToggleOpen={setIsOvaEditorDrawerOpen}
+              ovas={ovas}
+              selectedOvaId={drawerOvaId || ovas[0]?.id || ''}
+              onSelectOvaId={setDrawerOvaId}
+              selectedLessonId={drawerLessonId}
+              onSelectLessonId={setDrawerLessonId}
+              onUpdateOvas={onUpdateOvas}
+              onReloadCanvas={handleReloadGraphCanvasFromOva}
+              canvasLabel="Lienzo en Grafo"
+              darkTrigger={canvasDark}
+            />
+          )}
         </div>
       </div>
 

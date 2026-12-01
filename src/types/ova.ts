@@ -92,12 +92,16 @@ export type DiagramKind =
   | 'data_types'
   | 'if_else_flow'
   | 'loops_flow'
-  | 'try_catch_flow';
+  | 'try_catch_flow'
+  | 'dom_tree'
+  | 'dom_events_flow';
 
 export type InteractiveKind =
   | 'array_lab'
   | 'array_functional'
-  | 'object_lab';
+  | 'object_lab'
+  | 'dom_lab'
+  | 'dom_events_lab';
 
 export type ExerciseDifficulty = 'Básico' | 'Intermedio' | 'Avanzado';
 

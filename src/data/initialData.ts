@@ -22,6 +22,12 @@ import {
   EXERCISES_JS_302,
   EXERCISES_JS_303,
 } from './exercisesOva3';
+import {
+  EDGES_OVA_4,
+  NODES_OVA_4,
+  OVA_JS_4,
+  REGIONS_OVA_4,
+} from './ova4DomData';
 
 export const INITIAL_USERS: UserDocument[] = [
   {
@@ -994,6 +1000,7 @@ export const INITIAL_REGIONS: GraphRegion[] = [
     tone: 'emerald',
     linkedOvaId: 'ova-js-3',
   },
+  ...REGIONS_OVA_4,
 ];
 
 export const INITIAL_NODES: GraphNode[] = [
@@ -1151,6 +1158,7 @@ export const INITIAL_NODES: GraphNode[] = [
       'Tablas hash clave-valor, citas de David Flanagan y Douglas Crockford, inspector interactivo de objetos, 5 ejercicios cortos y 10 para desarrollar.',
     blocks: BLOCKS_JS_303,
   },
+  ...NODES_OVA_4,
 ];
 
 export const INITIAL_EDGES: GraphEdge[] = [
@@ -1202,6 +1210,7 @@ export const INITIAL_EDGES: GraphEdge[] = [
     targetId: 'node-js-303',
     label: 'modela entidades en',
   },
+  ...EDGES_OVA_4,
 ];
 
 // ============================================================================
@@ -1481,4 +1490,5 @@ export const INITIAL_OVAS: OVA[] = [
       },
     ],
   },
+  OVA_JS_4,
 ];

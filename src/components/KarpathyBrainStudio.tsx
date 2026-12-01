@@ -67,6 +67,7 @@ import {
   ensureLessonBlocks,
   NotionLessonBlockEditor,
 } from './NotionLessonBlocks';
+import { CanvasOvaEditorDrawer } from './CanvasOvaEditorDrawer';
 
 interface KarpathyBrainStudioProps {
   ovas: OVA[];
@@ -467,7 +468,10 @@ export const KarpathyBrainStudio: React.FC<KarpathyBrainStudioProps> = ({
   compactMobile = false,
 }) => {
   // 1. Sub-view state: 'builder' (Construir OVA primero) | 'brain_canvas' (Canvas 2.5D/3D con motor Figma)
-  const [subView, setSubView] = useState<'builder' | 'brain_canvas'>('builder');
+  // 1. Sub-view inside Brain Studio (defaults to Canvas with slide-out right-to-left OVA Editor Drawer)
+  const [subView, setSubView] = useState<'builder' | 'brain_canvas'>(
+    'brain_canvas'
+  );
 
   // 2. Selected OVA & Lesson
   const [selectedOvaId, setSelectedOvaId] = useState<string>(
@@ -613,6 +617,8 @@ export const KarpathyBrainStudio: React.FC<KarpathyBrainStudioProps> = ({
   const [isMagneticSnapEnabled, setIsMagneticSnapEnabled] =
     useState<boolean>(true);
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
+  const [isOvaEditorDrawerOpen, setIsOvaEditorDrawerOpen] =
+    useState<boolean>(false);
 
   const [cameraTiltDeg, setCameraTiltDeg] = useState<number>(12);
   const [zoom, setZoom] = useState<number>(() =>
@@ -2159,6 +2165,11 @@ export const KarpathyBrainStudio: React.FC<KarpathyBrainStudioProps> = ({
   ) => {
     if (lessonId) setSelectedLessonId(lessonId);
     if (blockId) setHighlightedBlockId(blockId);
+    // Keep the user on the Brain Canvas and slide out the right-to-left OVA Editor Drawer
+    if (subView === 'brain_canvas') {
+      setIsOvaEditorDrawerOpen(true);
+      return;
+    }
     setSubView('builder');
     if (blockId) {
       window.setTimeout(() => {
@@ -3890,6 +3901,26 @@ export const KarpathyBrainStudio: React.FC<KarpathyBrainStudioProps> = ({
                 </span>
               )}
             </div>
+
+            {/* RIGHT-EDGE COLLAPSIBLE OVA EDITOR DRAWER (Slides left over the Brain Canvas; reloads & retracts on demand) */}
+            <CanvasOvaEditorDrawer
+              isOpen={isOvaEditorDrawerOpen}
+              onToggleOpen={setIsOvaEditorDrawerOpen}
+              ovas={ovas}
+              selectedOvaId={selectedOva.id}
+              onSelectOvaId={(nextId) => {
+                setSelectedOvaId(nextId);
+                setSelectedNodeIds([]);
+              }}
+              selectedLessonId={selectedLesson?.id ?? ''}
+              onSelectLessonId={setSelectedLessonId}
+              onUpdateOvas={onUpdateOvas}
+              onReloadCanvas={() => {
+                handleGenerateFullBrainFromOva();
+              }}
+              canvasLabel="Brain 3D"
+              darkTrigger={isDark}
+            />
           </div>
         </div>
       )}

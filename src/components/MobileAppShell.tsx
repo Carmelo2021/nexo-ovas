@@ -397,7 +397,14 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                   {currentOva.title}
                 </h2>
 
-                <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+                <div
+                  className={`grid gap-1.5 pt-0.5 ${
+                    currentOva.lessons.length === 4 ||
+                    currentOva.lessons.length === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-3'
+                  }`}
+                >
                   {currentOva.lessons.map((lesson) => {
                     const active = currentLesson?.id === lesson.id;
                     return (

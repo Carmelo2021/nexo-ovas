@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   HelpCircle,
   Printer,
   RotateCcw,
@@ -66,11 +69,15 @@ export const PublicLearnerPortal: React.FC<PublicLearnerPortalProps> = ({
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<boolean>(false);
 
+  // Collapsible left-hand General OVA Catalog (collapsed by default across all OVAs)
+  const [isCatalogExpanded, setIsCatalogExpanded] = useState<boolean>(false);
+
   const handleSelectOva = (ova: OVA) => {
     setSelectedOvaId(ova.id);
     setSelectedLessonId(ova.lessons[0]?.id ?? '');
     setQuizAnswers({});
     setQuizSubmitted(false);
+    setIsCatalogExpanded(false);
   };
 
   const handleSelectLesson = (lessonId: string) => {
@@ -149,50 +156,80 @@ export const PublicLearnerPortal: React.FC<PublicLearnerPortalProps> = ({
 
       {/* Main Study Reader View */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Sidebar (4 cols): OVA Selector & Lesson Syllabus */}
+        {/* Left Sidebar (4 cols): Collapsible OVA Selector & Lesson Syllabus */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">
-              Catálogo General de OVAs ({publishedOvas.length})
-            </h2>
-            <div className="space-y-2">
-              {publishedOvas.map((ova) => {
-                const isSelected = ova.id === currentOva.id;
-                const quizCount = ova.lessons.reduce(
-                  (acc, l) => acc + l.quiz.length,
-                  0
-                );
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setIsCatalogExpanded((prev) => !prev)}
+              aria-expanded={isCatalogExpanded}
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center shrink-0">
+                  <BookOpen className="w-3.5 h-3.5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-slate-900 leading-tight">
+                    Catálogo General de OVAs ({publishedOvas.length})
+                  </h2>
+                  {!isCatalogExpanded && (
+                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                      Activa: <span className="font-mono text-indigo-700 font-semibold">{currentOva.code}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md shrink-0">
+                <span>{isCatalogExpanded ? 'Ocultar' : 'Cambiar'}</span>
+                {isCatalogExpanded ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </span>
+            </button>
 
-                return (
-                  <button
-                    key={ova.id}
-                    type="button"
-                    onClick={() => handleSelectOva(ova)}
-                    className={`w-full text-left p-3.5 rounded-lg border transition-colors ${
-                      isSelected
-                        ? 'bg-indigo-50/70 border-indigo-600 text-slate-900'
-                        : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                      <span className="font-mono font-semibold text-indigo-700">
-                        {ova.code}
-                      </span>
-                      <span className="font-mono text-slate-500">
-                        {quizCount} quices
-                      </span>
-                    </div>
-                    <div className="text-sm font-bold leading-snug">
-                      {ova.title}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-1">
-                      {ova.lessons.length} lecciones · {ova.estimatedHours} horas
-                      {ova.authorName ? ` · ${ova.authorName}` : ''}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            {isCatalogExpanded && (
+              <div className="px-4 pb-4 pt-1 border-t border-slate-100 space-y-2">
+                {publishedOvas.map((ova) => {
+                  const isSelected = ova.id === currentOva.id;
+                  const quizCount = ova.lessons.reduce(
+                    (acc, l) => acc + l.quiz.length,
+                    0
+                  );
+
+                  return (
+                    <button
+                      key={ova.id}
+                      type="button"
+                      onClick={() => handleSelectOva(ova)}
+                      className={`w-full text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-indigo-50/70 border-indigo-600 text-slate-900'
+                          : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                        <span className="font-mono font-semibold text-indigo-700">
+                          {ova.code}
+                        </span>
+                        <span className="font-mono text-slate-500">
+                          {quizCount} quices
+                        </span>
+                      </div>
+                      <div className="text-sm font-bold leading-snug">
+                        {ova.title}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-1">
+                        {ova.lessons.length} lecciones · {ova.estimatedHours} horas
+                        {ova.authorName ? ` · ${ova.authorName}` : ''}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Lessons Navigation of Selected OVA */}

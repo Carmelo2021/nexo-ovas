@@ -47,6 +47,7 @@ import {
   LessonBlock,
   LessonBlockType,
 } from '../types/ova';
+import { createIsolatedDomSandbox } from '../utils/domSandbox';
 import {
   normalizeToRichHtml,
   VisualRichTextEditor,
@@ -84,6 +85,14 @@ export const DIAGRAM_KINDS: Array<{ value: DiagramKind; label: string }> = [
     value: 'try_catch_flow',
     label: 'Diagrama de Flujo: Manejo de Errores (try / catch / finally)',
   },
+  {
+    value: 'dom_tree',
+    label: 'Diagrama: Árbol de Nodos del DOM (document → html → body → elementos)',
+  },
+  {
+    value: 'dom_events_flow',
+    label: 'Diagrama: Fases de Propagación de Eventos (Capturing → Target → Bubbling)',
+  },
 ];
 
 export const INTERACTIVE_KINDS: Array<{
@@ -101,6 +110,14 @@ export const INTERACTIVE_KINDS: Array<{
   {
     value: 'object_lab',
     label: 'Gráfico Interactivo Animado: Objetos Clave-Valor y Desestructuración',
+  },
+  {
+    value: 'dom_lab',
+    label: 'Laboratorio Interactivo DOM: createElement, classList, dataset y Árbol Vivo',
+  },
+  {
+    value: 'dom_events_lab',
+    label: 'Simulador Interactivo de Eventos: Bubbling, stopPropagation y Delegación',
   },
 ];
 
@@ -1186,6 +1203,376 @@ export const DiagramBlockView: React.FC<{
             </text>
           </svg>
         )}
+
+        {kind === 'dom_tree' && (
+          <svg
+            viewBox="0 0 720 270"
+            className="w-full max-w-2xl h-auto"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            {/* Root: document */}
+            <rect
+              x="275"
+              y="10"
+              width="170"
+              height="36"
+              rx="8"
+              fill="#0f172a"
+            />
+            <text
+              x="360"
+              y="32"
+              textAnchor="middle"
+              fill="#38bdf8"
+              fontSize="12"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              document (Raíz)
+            </text>
+
+            <line x1="360" y1="46" x2="360" y2="68" stroke="#64748b" strokeWidth="2" />
+
+            {/* <html> */}
+            <rect
+              x="290"
+              y="68"
+              width="140"
+              height="32"
+              rx="8"
+              fill="#eef2ff"
+              stroke="#4f46e5"
+              strokeWidth="2"
+            />
+            <text
+              x="360"
+              y="88"
+              textAnchor="middle"
+              fill="#312e81"
+              fontSize="12"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              &lt;html&gt;
+            </text>
+
+            {/* Branches to <head> and <body> */}
+            <path d="M 360 100 L 170 124" stroke="#64748b" strokeWidth="2" />
+            <path d="M 360 100 L 500 124" stroke="#4f46e5" strokeWidth="2.4" />
+
+            {/* <head> */}
+            <rect
+              x="95"
+              y="124"
+              width="150"
+              height="32"
+              rx="8"
+              fill="#f8fafc"
+              stroke="#94a3b8"
+              strokeWidth="1.8"
+            />
+            <text
+              x="170"
+              y="144"
+              textAnchor="middle"
+              fill="#475569"
+              fontSize="11"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              &lt;head&gt; (meta, title)
+            </text>
+
+            {/* <body> */}
+            <rect
+              x="420"
+              y="124"
+              width="160"
+              height="32"
+              rx="8"
+              fill="#ecfdf5"
+              stroke="#10b981"
+              strokeWidth="2"
+            />
+            <text
+              x="500"
+              y="144"
+              textAnchor="middle"
+              fill="#065f46"
+              fontSize="12"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              &lt;body&gt;
+            </text>
+
+            {/* Children of <body> */}
+            <path d="M 500 156 L 340 184" stroke="#10b981" strokeWidth="2" />
+            <path d="M 500 156 L 560 184" stroke="#10b981" strokeWidth="2" />
+
+            <rect
+              x="245"
+              y="184"
+              width="190"
+              height="32"
+              rx="8"
+              fill="#ffffff"
+              stroke="#6366f1"
+              strokeWidth="1.8"
+            />
+            <text
+              x="340"
+              y="204"
+              textAnchor="middle"
+              fill="#3730a3"
+              fontSize="11"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              &lt;main id=&quot;app&quot;&gt;
+            </text>
+
+            <rect
+              x="470"
+              y="184"
+              width="180"
+              height="32"
+              rx="8"
+              fill="#fffbeb"
+              stroke="#f59e0b"
+              strokeWidth="1.8"
+            />
+            <text
+              x="560"
+              y="204"
+              textAnchor="middle"
+              fill="#92400e"
+              fontSize="11"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              &lt;footer&gt; (sibling)
+            </text>
+
+            {/* Sibling arrow */}
+            <line
+              x1="435"
+              y1="200"
+              x2="470"
+              y2="200"
+              stroke="#f59e0b"
+              strokeWidth="1.6"
+              strokeDasharray="4 2"
+            />
+
+            {/* Children of <main> */}
+            <path d="M 340 216 L 230 234" stroke="#6366f1" strokeWidth="1.8" />
+            <path d="M 340 216 L 440 234" stroke="#6366f1" strokeWidth="1.8" />
+
+            <rect
+              x="130"
+              y="234"
+              width="190"
+              height="28"
+              rx="6"
+              fill="#e0e7ff"
+            />
+            <text
+              x="225"
+              y="252"
+              textAnchor="middle"
+              fill="#312e81"
+              fontSize="10.5"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              &lt;ul class=&quot;items&quot;&gt; → &lt;li&gt;
+            </text>
+
+            <rect
+              x="355"
+              y="234"
+              width="190"
+              height="28"
+              rx="6"
+              fill="#d1fae5"
+            />
+            <text
+              x="450"
+              y="252"
+              textAnchor="middle"
+              fill="#065f46"
+              fontSize="10.5"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              TextNode: &quot;Catálogo Vivo&quot;
+            </text>
+
+            {/* Legend */}
+            <rect
+              x="18"
+              y="18"
+              width="215"
+              height="74"
+              rx="8"
+              fill="#f8fafc"
+              stroke="#cbd5e1"
+            />
+            <text x="30" y="37" fill="#0f172a" fontSize="10.5" fontWeight="bold">
+              Navegación en el Árbol (Traversal)
+            </text>
+            <text x="30" y="54" fill="#4338ca" fontSize="9.5" fontFamily="monospace">
+              • parentElement / closest()
+            </text>
+            <text x="30" y="69" fill="#047857" fontSize="9.5" fontFamily="monospace">
+              • children / firstElementChild
+            </text>
+            <text x="30" y="84" fill="#b45309" fontSize="9.5" fontFamily="monospace">
+              • nextElementSibling
+            </text>
+          </svg>
+        )}
+
+        {kind === 'dom_events_flow' && (
+          <svg
+            viewBox="0 0 720 245"
+            className="w-full max-w-2xl h-auto"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            {/* Phase 1: Capturing */}
+            <rect
+              x="20"
+              y="16"
+              width="205"
+              height="210"
+              rx="12"
+              fill="#eff6ff"
+              stroke="#3b82f6"
+              strokeWidth="2"
+            />
+            <text
+              x="122"
+              y="40"
+              textAnchor="middle"
+              fill="#1e3a8a"
+              fontSize="12"
+              fontWeight="bold"
+            >
+              1. Fase Capturing (Bajada)
+            </text>
+            <rect x="42" y="54" width="160" height="28" rx="6" fill="#dbeafe" />
+            <text x="122" y="72" textAnchor="middle" fill="#1e40af" fontSize="10.5" fontFamily="monospace">
+              window → document
+            </text>
+            <text x="122" y="96" textAnchor="middle" fill="#3b82f6" fontSize="14" fontWeight="bold">
+              ↓
+            </text>
+            <rect x="42" y="102" width="160" height="28" rx="6" fill="#dbeafe" />
+            <text x="122" y="120" textAnchor="middle" fill="#1e40af" fontSize="10.5" fontFamily="monospace">
+              &lt;ul id=&quot;carrito&quot;&gt;
+            </text>
+            <text x="122" y="144" textAnchor="middle" fill="#3b82f6" fontSize="14" fontWeight="bold">
+              ↓
+            </text>
+            <rect x="42" y="150" width="160" height="28" rx="6" fill="#dbeafe" />
+            <text x="122" y="168" textAnchor="middle" fill="#1e40af" fontSize="10.5" fontFamily="monospace">
+              &lt;li class=&quot;item&quot;&gt;
+            </text>
+            <text x="122" y="206" textAnchor="middle" fill="#1d4ed8" fontSize="9.5" fontFamily="monospace">
+              {`{ capture: true }`}
+            </text>
+
+            {/* Arrow to Target */}
+            <path d="M 225 120 L 260 120" stroke="#475569" strokeWidth="2.4" />
+
+            {/* Phase 2: Target */}
+            <rect
+              x="260"
+              y="55"
+              width="195"
+              height="130"
+              rx="12"
+              fill="#fef2f2"
+              stroke="#ef4444"
+              strokeWidth="2.4"
+            />
+            <text
+              x="357"
+              y="82"
+              textAnchor="middle"
+              fill="#991b1b"
+              fontSize="12"
+              fontWeight="bold"
+            >
+              2. Fase Target (Origen)
+            </text>
+            <rect x="280" y="96" width="155" height="36" rx="8" fill="#ef4444" />
+            <text
+              x="357"
+              y="118"
+              textAnchor="middle"
+              fill="#ffffff"
+              fontSize="11"
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              &lt;button data-id=&quot;9&quot;&gt;
+            </text>
+            <text x="357" y="154" textAnchor="middle" fill="#7f1d1d" fontSize="10" fontFamily="monospace">
+              e.target === button
+            </text>
+            <text x="357" y="170" textAnchor="middle" fill="#b91c1c" fontSize="9.5">
+              Clic real del usuario
+            </text>
+
+            {/* Arrow to Bubbling */}
+            <path d="M 455 120 L 490 120" stroke="#475569" strokeWidth="2.4" />
+
+            {/* Phase 3: Bubbling */}
+            <rect
+              x="490"
+              y="16"
+              width="210"
+              height="210"
+              rx="12"
+              fill="#ecfdf5"
+              stroke="#10b981"
+              strokeWidth="2"
+            />
+            <text
+              x="595"
+              y="40"
+              textAnchor="middle"
+              fill="#065f46"
+              fontSize="12"
+              fontWeight="bold"
+            >
+              3. Fase Bubbling (Burbujeo)
+            </text>
+            <rect x="510" y="54" width="170" height="28" rx="6" fill="#d1fae5" />
+            <text x="595" y="72" textAnchor="middle" fill="#065f46" fontSize="10.5" fontFamily="monospace">
+              document ← window
+            </text>
+            <text x="595" y="96" textAnchor="middle" fill="#10b981" fontSize="14" fontWeight="bold">
+              ↑
+            </text>
+            <rect x="510" y="102" width="170" height="32" rx="6" fill="#10b981" />
+            <text x="595" y="122" textAnchor="middle" fill="#ffffff" fontSize="10.5" fontFamily="monospace" fontWeight="bold">
+              ★ &lt;ul&gt; Delegación aquí
+            </text>
+            <text x="595" y="150" textAnchor="middle" fill="#10b981" fontSize="14" fontWeight="bold">
+              ↑
+            </text>
+            <rect x="510" y="156" width="170" height="28" rx="6" fill="#d1fae5" />
+            <text x="595" y="174" textAnchor="middle" fill="#065f46" fontSize="10.5" fontFamily="monospace">
+              &lt;li&gt; ← &lt;button&gt;
+            </text>
+            <text x="595" y="206" textAnchor="middle" fill="#047857" fontSize="9.5" fontFamily="monospace">
+              1 solo listener para N ítems
+            </text>
+          </svg>
+        )}
       </div>
 
       {/* Caption / Pedagogical Explanation */}
@@ -1250,6 +1637,25 @@ export const InteractiveGraphicBlockView: React.FC<{
   const [objConsole, setObjConsole] = useState<string>(
     'const aprendiz = { nombre: "Valentina Rojas", ficha: 2874512, programa: "ADSO", activo: true };'
   );
+
+  // State for DOM Tree & Mutation Lab ('dom_lab')
+  const [domNodes, setDomNodes] = useState<
+    Array<{ id: string; tag: string; text: string; highlighted: boolean; status: string }>
+  >([
+    { id: 'item-1', tag: 'li', text: 'Tarjeta de Producto #1', highlighted: false, status: 'activo' },
+    { id: 'item-2', tag: 'li', text: 'Tarjeta de Producto #2', highlighted: true, status: 'destacado' },
+  ]);
+  const [newDomText, setNewDomText] = useState<string>('Producto Nuevo DOM');
+  const [domConsole, setDomConsole] = useState<string>(
+    'const ul = document.querySelector("#catalogo"); // 2 hijos <li> montados en el árbol'
+  );
+
+  // State for DOM Event Bubbling & Delegation Simulator ('dom_events_lab')
+  const [stopPropEnabled, setStopPropEnabled] = useState<boolean>(false);
+  const [delegationOnly, setDelegationOnly] = useState<boolean>(true);
+  const [eventTrace, setEventTrace] = useState<string[]>([
+    'Haz clic en uno de los botones simulados abajo para observar Capturing → Target → Bubbling.',
+  ]);
 
   const triggerHighlightKey = (targetKey: string, expr: string) => {
     setObjProps((prev) =>
@@ -1787,6 +2193,236 @@ export const InteractiveGraphicBlockView: React.FC<{
               <span className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] min-w-0">
                 {objConsole}
               </span>
+            </div>
+          </div>
+        )}
+
+        {kind === 'dom_lab' && (
+          <div className="space-y-3.5 min-w-0 max-w-full">
+            <div className="p-3.5 bg-white border border-slate-200 rounded-xl space-y-3 min-w-0 max-w-full">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-mono font-bold text-indigo-800">
+                  &lt;ul id=&quot;catalogo&quot; class=&quot;grid&quot;&gt; · children.length: {domNodes.length}
+                </span>
+                <span className="text-[11px] font-mono text-slate-500">
+                  Haz clic en un nodo para alternar classList.toggle(&apos;destacado&apos;)
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {domNodes.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-lg font-mono">
+                    &lt;ul id=&quot;catalogo&quot;&gt;&lt;/ul&gt; (Sin nodos hijos)
+                  </div>
+                ) : (
+                  domNodes.map((node) => (
+                    <motion.div
+                      key={node.id}
+                      layout
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={`p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 transition-colors ${
+                        node.highlighted
+                          ? 'bg-indigo-50 border-indigo-500 shadow-xs'
+                          : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDomNodes((prev) =>
+                            prev.map((n) =>
+                              n.id === node.id
+                                ? {
+                                    ...n,
+                                    highlighted: !n.highlighted,
+                                    status: !n.highlighted ? 'destacado' : 'activo',
+                                  }
+                                : n
+                            )
+                          );
+                          setDomConsole(
+                            `document.querySelector('#${node.id}').classList.toggle('destacado'); // dataset.estado = "${
+                              !node.highlighted ? 'destacado' : 'activo'
+                            }"`
+                          );
+                        }}
+                        className="text-left flex-1 min-w-0 cursor-pointer"
+                      >
+                        <div className="font-mono text-[11px] text-indigo-700 break-all">
+                          &lt;{node.tag} id=&quot;{node.id}&quot; class=&quot;card
+                          {node.highlighted ? ' destacado' : ''}&quot; data-estado=&quot;
+                          {node.status}&quot;&gt;
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800 mt-0.5">
+                          textContent: &quot;{node.text}&quot;
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDomNodes((prev) => prev.filter((n) => n.id !== node.id));
+                          setDomConsole(
+                            `document.getElementById('${node.id}').remove(); // Nodo desconectado del DOM`
+                          );
+                        }}
+                        className="px-2 py-1 text-[11px] font-mono font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer"
+                      >
+                        .remove()
+                      </button>
+                    </motion.div>
+                  ))
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-1 min-w-0">
+                <input
+                  type="text"
+                  value={newDomText}
+                  onChange={(e) => setNewDomText(e.target.value)}
+                  placeholder="textContent del nuevo <li>..."
+                  className="col-span-2 sm:flex-1 min-w-0 w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-slate-300 rounded-lg"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const txt = newDomText.trim() || 'Elemento dinámico';
+                    const id = `item-${domNodes.length + 1}`;
+                    setDomNodes((prev) => [
+                      ...prev,
+                      { id, tag: 'li', text: txt, highlighted: false, status: 'activo' },
+                    ]);
+                    setDomConsole(
+                      `const li = document.createElement('li'); li.id = '${id}'; li.textContent = '${txt}'; ul.appendChild(li);`
+                    );
+                  }}
+                  className="px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-mono font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer truncate"
+                >
+                  + appendChild(li)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const txt = newDomText.trim() || 'Prioritario';
+                    const id = `item-top-${domNodes.length + 1}`;
+                    setDomNodes((prev) => [
+                      { id, tag: 'li', text: txt, highlighted: true, status: 'destacado' },
+                      ...prev,
+                    ]);
+                    setDomConsole(
+                      `const li = document.createElement('li'); li.textContent = '${txt}'; ul.prepend(li); // Inserta al inicio`
+                    );
+                  }}
+                  className="px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-mono font-semibold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg cursor-pointer truncate"
+                >
+                  + prepend(li)
+                </button>
+              </div>
+
+              <div className="px-3 py-2 bg-slate-950 text-emerald-300 rounded-lg font-mono text-[11px] flex items-start gap-2 min-w-0 max-w-full">
+                <Terminal className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                <span className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] min-w-0">
+                  {domConsole}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {kind === 'dom_events_lab' && (
+          <div className="space-y-3.5 min-w-0 max-w-full">
+            <div className="p-3.5 bg-white border border-slate-200 rounded-xl space-y-3 min-w-0 max-w-full">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={delegationOnly}
+                    onChange={(e) => setDelegationOnly(e.target.checked)}
+                  />
+                  <span>Usar Delegación en &lt;ul&gt; (1 solo listener)</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 font-semibold text-rose-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={stopPropEnabled}
+                    onChange={(e) => setStopPropEnabled(e.target.checked)}
+                  />
+                  <span>Activar e.stopPropagation() en &lt;button&gt;</span>
+                </label>
+              </div>
+
+              {/* Simulated Nested DOM Containers */}
+              <div className="p-3 rounded-xl border-2 border-indigo-300 bg-indigo-50/40 space-y-2">
+                <div className="text-[11px] font-mono font-bold text-indigo-800">
+                  &lt;ul id=&quot;lista-pedidos&quot;&gt;{' '}
+                  {delegationOnly ? '(★ Listener delegado activo aquí)' : '(Listener padre)'}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    { id: 'P-101', label: 'Aprobar Pedido #101' },
+                    { id: 'P-204', label: 'Cancelar Pedido #204' },
+                  ].map((btn) => (
+                    <div
+                      key={btn.id}
+                      className="p-2.5 rounded-lg border border-emerald-300 bg-emerald-50/60 space-y-1.5"
+                    >
+                      <div className="text-[10px] font-mono text-emerald-800">
+                        &lt;li data-pedido=&quot;{btn.id}&quot;&gt;
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const steps: string[] = [
+                            `[1. CAPTURING] window → document → ul#lista-pedidos → li[data-pedido="${btn.id}"]`,
+                            `[2. TARGET]    Clic en <button data-accion="${btn.id}"> | e.target = <button>`,
+                          ];
+                          if (stopPropEnabled) {
+                            steps.push(
+                              `[⛔ DETENIDO]  e.stopPropagation() ejecutado en <button>. El evento NO sube a <li> ni a <ul>!`
+                            );
+                            if (delegationOnly) {
+                              steps.push(
+                                `[⚠ ALERTA]    El listener delegado en <ul> NUNCA se disparó debido a stopPropagation().`
+                              );
+                            }
+                          } else {
+                            steps.push(
+                              `[3. BUBBLING]  <button> → <li> → <ul#lista-pedidos> | e.currentTarget = <ul>`
+                            );
+                            steps.push(
+                              delegationOnly
+                                ? `[✓ DELEGACIÓN] ul detectó e.target.closest('button[data-accion]') → Procesando "${btn.id}" con O(1) listeners en memoria.`
+                                : `[✓ BUBBLING]   Se dispararon listeners separados en <button>, <li> y <ul>.`
+                            );
+                          }
+                          setEventTrace(steps);
+                        }}
+                        className="w-full px-3 py-1.5 text-xs font-mono font-bold text-white bg-slate-900 hover:bg-indigo-600 rounded-lg transition-colors cursor-pointer"
+                      >
+                        &lt;button&gt; {btn.label} &lt;/button&gt;
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-950 rounded-lg font-mono text-[11px] space-y-1 text-emerald-300">
+                {eventTrace.map((line, i) => (
+                  <div
+                    key={i}
+                    className={
+                      line.includes('DETENIDO') || line.includes('ALERTA')
+                        ? 'text-amber-300'
+                        : line.includes('CAPTURING')
+                        ? 'text-sky-300'
+                        : 'text-emerald-300'
+                    }
+                  >
+                    {line}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -2375,11 +3011,26 @@ export const QuoteBlockView: React.FC<{
   editable?: boolean;
   onUpdateBlock?: (patch: Partial<LessonBlock>) => void;
 }> = ({ block, editable = false, onUpdateBlock }) => {
+  const isIndustryCase =
+    /industria|mercado|producci[oó]n|arquitectura|proyecto|ecosistema|react|vue|svelte|figma|web components/i.test(
+      `${block.title ?? ''} ${block.quoteAuthor ?? ''}`
+    );
+
   return (
-    <div className="my-3 rounded-2xl border-l-4 border-l-amber-600 border border-amber-200/90 bg-gradient-to-r from-amber-50/80 via-stone-50/90 to-white p-4 shadow-2xs space-y-2.5 min-w-0 max-w-full overflow-hidden">
+    <div
+      className={`my-3 rounded-2xl border-l-4 p-4 shadow-2xs space-y-2.5 min-w-0 max-w-full overflow-hidden ${
+        isIndustryCase
+          ? 'border-l-indigo-600 border border-indigo-200/90 bg-gradient-to-r from-indigo-50/75 via-slate-50/90 to-white'
+          : 'border-l-amber-600 border border-amber-200/90 bg-gradient-to-r from-amber-50/80 via-stone-50/90 to-white'
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div className="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+          <div
+            className={`w-7 h-7 rounded-lg text-white flex items-center justify-center shrink-0 shadow-2xs ${
+              isIndustryCase ? 'bg-indigo-600' : 'bg-amber-600'
+            }`}
+          >
             <BookMarked className="w-4 h-4" />
           </div>
           {editable && onUpdateBlock ? (
@@ -2387,16 +3038,22 @@ export const QuoteBlockView: React.FC<{
               type="text"
               value={block.title ?? ''}
               onChange={(e) => onUpdateBlock({ title: e.target.value })}
-              placeholder="Libro / Obra citada (ej. Eloquent JavaScript, 4.ª Ed., Cap. 2)..."
+              placeholder="Aplicación en la industria o referencia técnica..."
               className="flex-1 min-w-0 px-2.5 py-1 text-xs font-bold bg-white border border-amber-300 rounded-lg text-stone-900 focus:outline-none focus:border-amber-600"
             />
           ) : (
             <div className="min-w-0">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-amber-800 font-bold block">
-                Referencia Bibliográfica y Cita de Autor
+              <span
+                className={`text-[10px] font-mono uppercase tracking-wider font-bold block ${
+                  isIndustryCase ? 'text-indigo-700' : 'text-amber-800'
+                }`}
+              >
+                {isIndustryCase
+                  ? 'Aplicación en la Industria y Proyectos Avanzados'
+                  : 'Referencia Bibliográfica y Cita de Autor'}
               </span>
               <h4 className="text-xs sm:text-sm font-bold text-stone-950 break-words">
-                {block.title || 'Bibliografía Técnica de JavaScript'}
+                {block.title || 'Contexto Técnico en Ingeniería de Software'}
               </h4>
             </div>
           )}
@@ -2407,37 +3064,58 @@ export const QuoteBlockView: React.FC<{
             type="text"
             value={block.quoteAuthor ?? ''}
             onChange={(e) => onUpdateBlock({ quoteAuthor: e.target.value })}
-            placeholder="Autor y Editorial (ej. Marijn Haverbeke · No Starch Press)"
+            placeholder="Contexto / Ecosistema / Sector (ej. Arquitectura Web · Producción)"
             className="w-full sm:w-64 min-w-0 px-2.5 py-1 text-xs font-mono bg-white border border-amber-300 rounded-lg text-amber-950 focus:outline-none"
           />
         ) : (
           block.quoteAuthor && (
-            <span className="px-2.5 py-1 rounded-full bg-amber-100/90 border border-amber-300/80 text-[11px] font-mono font-semibold text-amber-950 break-words">
-              ✍ {block.quoteAuthor}
+            <span
+              className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold break-words ${
+                isIndustryCase
+                  ? 'bg-indigo-100/90 border border-indigo-300/80 text-indigo-950'
+                  : 'bg-amber-100/90 border border-amber-300/80 text-amber-950'
+              }`}
+            >
+              {isIndustryCase ? '⚙ ' : '✍ '}
+              {block.quoteAuthor}
             </span>
           )
         )}
       </div>
 
-      {/* Verbatim or Translated Book Quote */}
+      {/* Verbatim Quote or Industry Architecture Insight */}
       {editable && onUpdateBlock ? (
         <textarea
           rows={3}
           value={block.content}
           onChange={(e) => onUpdateBlock({ content: e.target.value })}
-          placeholder="Escribe aquí la cita textual o pasaje clave del libro..."
+          placeholder="Escribe aquí la nota sobre el uso real del concepto en el mercado o proyectos avanzados..."
           className="w-full p-2.5 text-xs sm:text-sm italic text-stone-800 bg-white border border-amber-200 rounded-xl focus:outline-none focus:border-amber-600 resize-y"
         />
       ) : (
-        <blockquote className="pl-3 border-l-2 border-amber-400/80 text-xs sm:text-sm italic text-stone-800 leading-relaxed break-words [overflow-wrap:anywhere]">
-          &ldquo;{block.content}&rdquo;
+        <blockquote
+          className={`pl-3 border-l-2 text-xs sm:text-sm text-stone-800 leading-relaxed break-words [overflow-wrap:anywhere] ${
+            isIndustryCase
+              ? 'border-indigo-400/80 not-italic'
+              : 'border-amber-400/80 italic'
+          }`}
+        >
+          {isIndustryCase ? block.content : <>&ldquo;{block.content}&rdquo;</>}
         </blockquote>
       )}
 
-      {/* Pedagogical Commentary / Connection to SENA Practice */}
+      {/* Pedagogical Commentary / Connection to Production Engineering */}
       {(editable || block.relevanceComment) && (
-        <div className="pt-2 border-t border-amber-200/70 text-xs text-stone-700 flex items-start gap-2 min-w-0">
-          <MessageSquareQuote className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+        <div
+          className={`pt-2 border-t text-xs text-stone-700 flex items-start gap-2 min-w-0 ${
+            isIndustryCase ? 'border-indigo-200/70' : 'border-amber-200/70'
+          }`}
+        >
+          <MessageSquareQuote
+            className={`w-4 h-4 shrink-0 mt-0.5 ${
+              isIndustryCase ? 'text-indigo-700' : 'text-amber-700'
+            }`}
+          />
           {editable && onUpdateBlock ? (
             <input
               type="text"
@@ -2445,13 +3123,17 @@ export const QuoteBlockView: React.FC<{
               onChange={(e) =>
                 onUpdateBlock({ relevanceComment: e.target.value })
               }
-              placeholder="Aplicación práctica o reflexión pedagógica sobre esta cita..."
+              placeholder="Impacto en arquitectura real o proyectos de mercado..."
               className="flex-1 min-w-0 px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-xs text-stone-800 focus:outline-none"
             />
           ) : (
             <div className="min-w-0 break-words leading-relaxed">
-              <strong className="text-amber-950">
-                Análisis e implicación en ingeniería de software:
+              <strong
+                className={isIndustryCase ? 'text-indigo-950' : 'text-amber-950'}
+              >
+                {isIndustryCase
+                  ? 'Por qué importa en proyectos del mercado:'
+                  : 'Análisis e implicación en ingeniería de software:'}
               </strong>{' '}
               {block.relevanceComment}
             </div>
@@ -2564,12 +3246,22 @@ export function executeLiveJavaScriptSnippet(code: string): JsExecutionResult {
 
   try {
     const safeCode = instrumentJavaScriptWithLoopGuard(code);
+    const domSandbox = createIsolatedDomSandbox();
     const runner = new Function(
       'console',
       '__nexoLoopGuard',
+      'document',
+      'Event',
+      'CustomEvent',
       `"use strict";\n${safeCode}`
     );
-    const returnValue = runner(customConsole, __nexoLoopGuard);
+    const returnValue = runner(
+      customConsole,
+      __nexoLoopGuard,
+      domSandbox.document,
+      domSandbox.Event,
+      domSandbox.CustomEvent
+    );
     if (returnValue !== undefined) {
       logs.push({
         level: 'result',
