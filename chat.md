@@ -1771,3 +1771,93 @@ He realizado una auditoría técnica y cuantitativa completa sobre las **24,744 
      - Se instrumentó `executeLiveJavaScriptSnippet` con `instrumentJavaScriptWithLoopGuard` (`__nexoLoopGuard`) para interceptar bucles `while`, `for` y `do...while` que excedan `1,200 ms` o `150,000` iteraciones, abortando con un `RangeError` claro en la consola interactiva sin congelar la pestaña del navegador.
 - **Actualización de APK Android y Git Commit/Push**:
   - Se recompiló `NexoOVA-SENA.apk` y `public/NexoOVA-SENA.apk`, se actualizó `chat.md` y se realizó el commit y push a `origin/main`.
+
+
+---
+
+### 108. Usuario
+> pull
+
+### 109. Asistente (Antigravity)
+- Se ejecutó `git pull origin main` con actualización **Fast-forward** limpia (`e52511b..d634fe9`, 29 archivos actualizados: `+5,209 / -5,317` líneas):
+  - **Nuevos módulos integrados desde `origin/main`**:
+    - `src/server/mongoAtlasService.ts`, `src/utils/noSqlDocumentStore.ts` y `server.ts` (persistencia documental NoSQL / MongoDB Atlas).
+    - `src/components/UserManagementView.tsx` (gestión de usuarios que reemplaza `LearnerProgressAndReminders.tsx`).
+    - `propuesta-editorial-ova.html` (propuesta editorial para OVAs).
+  - **Componentes actualizados**: `src/App.tsx`, `src/components/VisualRichTextEditor.tsx`, `src/components/OvaBuilderView.tsx`, `src/components/PublicLearnerPortal.tsx`, `src/components/NotionLessonBlocks.tsx`, `src/utils/lightweightPdfGenerator.ts` y `vite.config.ts`.
+
+
+---
+
+### 110. Usuario
+> pul
+
+### 111. Asistente (Antigravity)
+- Se ejecutó `git pull origin main`. El repositorio local ya está completamente actualizado con `origin/main` en el commit `d634fe9` (*«Ya está actualizado.»*).
+
+
+---
+
+### 112. Usuario
+> pull del proyecto
+
+### 113. Asistente (Antigravity)
+- Se ejecutó `git pull origin main` con actualización **Fast-forward** limpia (`d634fe9..86c3c73`, 14 archivos actualizados: `+4,376 / -76` líneas):
+  - **Nuevos archivos integrados desde `origin/main`**:
+    - `src/data/ova4DomData.ts` y `src/data/exercisesOva4.ts` (nuevo OVA 4 de manipulación del DOM con su banco de ejercicios).
+    - `src/utils/domSandbox.ts` (sandbox DOM interactivo para ejecutar y probar ejercicios del DOM).
+    - `src/components/CanvasOvaEditorDrawer.tsx` (panel lateral de edición de OVAs desde el lienzo).
+    - `ideas-pkm-personal-lms.md` (documento de ideas PKM / LMS personal).
+  - **Archivos actualizados**: `src/components/NotionLessonBlocks.tsx`, `src/components/PublicLearnerPortal.tsx`, `src/components/KnowledgeGraphCanvas.tsx`, `src/components/KarpathyBrainStudio.tsx`, `src/components/MobileAppShell.tsx`, `src/data/initialData.ts`, `src/utils/noSqlDocumentStore.ts`, `src/types/ova.ts` y `src/index.css`.
+
+
+---
+
+### 114. Usuario
+> creame una OVA sobre Manipulación del DOM en Javascript.
+
+### 115. Asistente (Antigravity)
+- Se verificó el repositorio tras el `git pull` (`86c3c73`) y se confirmó que ya existe e integra sin errores de TypeScript (`tsc --noEmit`) la **OVA 4 (`OVA-JS-220501096-04`): «JavaScript IV: Manipulación del DOM, Eventos, Rendimiento y Seguridad Web (2026)»**, definida en `src/data/ova4DomData.ts`, `src/data/exercisesOva4.ts` y `src/utils/domSandbox.ts`, y registrada en `src/data/initialData.ts`.
+- Incluye 4 lecciones (40 horas estimadas), 2 diagramas SVG, 2 laboratorios interactivos DOM, 40 ejercicios ejecutables en sandbox DOM aislado, 16 preguntas de quiz y 4 nodos conectados en el Lienzo en Grafo.
+- Se informó al usuario para evitar duplicados y se consultó si desea personalizar/ampliar esta OVA existente (por ejemplo, agregar actividades evaluativas, nuevas lecciones o ejercicios) o crear una segunda OVA independiente con otro enfoque específico del DOM.
+
+
+---
+
+### 116. Usuario
+> la ova no aparece en el catalogo
+
+### 117. Asistente (Antigravity)
+- **Causa raíz identificada y corregida en `src/App.tsx`**:
+  1. `STORAGE_KEYS` en `src/App.tsx` seguía apuntando a las claves antiguas de `localStorage` (`nexoova_sena_ovas_v4_js_135ex`) en lugar de `NOSQL_COLLECTION_KEYS` (`v6_dom_ova`), por lo que el navegador cargaba la caché anterior que solo tenía las OVAs 1, 2 y 3.
+  2. Además, al hidratar datos previos desde `localStorage` o desde MongoDB Atlas (`fetchBootstrapFromMongoAtlas`), no se fusionaban las nuevas OVAs semilla (`ova-js-4`) ni sus nodos/regiones/aristas (`reg-js-4`, `node-js-401..404`, `edge-js-9..12`).
+- **Solución aplicada**:
+  - Se sincronizó `STORAGE_KEYS` con `NOSQL_COLLECTION_KEYS` y se añadió `mergeMissingSeedById` en `src/App.tsx` tanto en la carga inicial de `localStorage` como en el bootstrap de MongoDB Atlas.
+  - Verificado con `npm run lint` (`tsc --noEmit`) y `npm run build` sin errores. Al recargar la aplicación, **OVA 4 (`OVA-JS-220501096-04`: Manipulación del DOM en JavaScript)** aparece automáticamente en la portada, el catálogo público, el editor de OVAs y el lienzo en grafo sin perder cambios previos.
+
+
+---
+
+### 118. Usuario
+> revisa el texto de la ultima ova, tiene muchos problemas con con los caracteres "'" "`" y demás. 
+> Me gustaría que en la sección del GRAFO, al lado izquierdo en lugar del canvas saliera el editor de la ova con ancho proporcional y al lado derecho el canvas. revisa por el panel desplegable que te pedi recientemente quedó duplicado con uno anterior. Al editar cada componente de la OVA me debería permitir guardar cambios, si lo hace automaticamente en este momento No me esta indicando esto, si no lo hace automaticamente, agrega algo que lo permita al final de cada componente de la ova. Revisa todas las inconsistencias entre las interfaces que se han creado y las que existian para que no suceda esto de nuevo.
+
+### 119. Asistente (Antigravity)
+- **1. Corrección de caracteres (`` ` ``, `'`, `"`, `**`) en el texto de la OVA 4 (`src/components/NotionLessonBlocks.tsx`)**:
+  - **Causa raíz:** `renderRichTextWithInlinePreviews` detectaba etiquetas HTML (`<ul>`, `<li>`, `<span>`, `<img>`, `<p>`) sin ignorar las que estaban dentro de acentos graves (`` `<ul>` ``). Al hablar del DOM en la OVA 4, el renderizador clasificaba párrafos normales como HTML crudo (`dangerouslySetInnerHTML`), dejando acentos graves `` ` `` huérfanos y asteriscos `**` sin procesar. Además, `QuoteBlockView` renderizaba `block.content` y `block.relevanceComment` como texto plano sin pasar por `renderRichTextWithInlinePreviews`.
+  - **Solución:** Se filtró el código en línea (`` `[^`]*` ``) antes de detectar HTML enriquecido en `renderRichTextWithInlinePreviews`, y se pasó `block.content` y `block.relevanceComment` de `QuoteBlockView` por `renderRichTextWithInlinePreviews`.
+- **2. Reorganización del Lienzo en Grafo y eliminación del panel duplicado (`src/components/KnowledgeGraphCanvas.tsx`)**:
+  - Se eliminó el panel deslizable duplicado `CanvasOvaEditorDrawer` sobre el canvas del Grafo.
+  - Se invirtió el layout (`lg:flex-row-reverse`): ahora el **Editor de la OVA** aparece al **lado izquierdo** con ancho proporcional seleccionable (**38% / 45% / 55%**) y un selector unificado de 2 pestañas (**«Editor de la OVA»** por defecto e **«Inspector de Nodo»**), mientras que el **Canvas interactivo del Grafo** ocupa el **lado derecho** (`flex-1`).
+- **3. Indicador de guardado automático y botón «Guardar cambios» al final de cada componente (`src/components/NotionLessonBlocks.tsx`)**:
+  - Cada componente editable de la OVA ahora muestra una barra inferior con el estado en vivo (**«Guardado automático activo en este componente»** → **«Cambios guardados automáticamente · HH:MM:SS»**) y un botón explícito **«Guardar cambios»** que confirma y sincroniza inmediatamente el bloque.
+- **4. Verificación**: `npm run lint` (`tsc --noEmit`) y `npm run build` ejecutados sin errores.
+
+
+---
+
+### 120. Usuario
+> push
+
+### 121. Asistente (Antigravity)
+- Se registraron los cambios en Git (`src/App.tsx`, `src/components/KnowledgeGraphCanvas.tsx`, `src/components/NotionLessonBlocks.tsx` y `chat.md`) con el commit de corrección del catálogo OVA 4, renderizado de texto enriquecido, layout invertido del Grafo (Editor OVA a la izquierda / Canvas a la derecha) e indicador/botón de guardado por componente, y se ejecutó `git push origin main`.

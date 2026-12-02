@@ -86,13 +86,22 @@ const UserManagementView = lazy(() =>
 type InstructorTab = 'graph' | 'ovas' | 'brain' | 'users';
 
 const STORAGE_KEYS = {
-  USERS: 'nexoova_nosql_users_v2',
-  ACTIVE_USER_ID: 'nexoova_nosql_active_user_id_v2',
-  NODES: 'nexoova_sena_nodes_v4_js_135ex',
-  EDGES: 'nexoova_sena_edges_v4_js_135ex',
-  REGIONS: 'nexoova_sena_regions_v4_js_135ex',
-  OVAS: 'nexoova_sena_ovas_v4_js_135ex',
+  USERS: NOSQL_COLLECTION_KEYS.USERS,
+  ACTIVE_USER_ID: NOSQL_COLLECTION_KEYS.ACTIVE_USER_ID,
+  NODES: NOSQL_COLLECTION_KEYS.GRAPH_NODES,
+  EDGES: NOSQL_COLLECTION_KEYS.GRAPH_EDGES,
+  REGIONS: NOSQL_COLLECTION_KEYS.GRAPH_REGIONS,
+  OVAS: NOSQL_COLLECTION_KEYS.OVAS,
 };
+
+function mergeMissingSeedById<T extends { id: string }>(
+  loaded: T[],
+  seed: T[]
+): T[] {
+  const existingIds = new Set(loaded.map((item) => item.id));
+  const missing = seed.filter((item) => !existingIds.has(item.id));
+  return missing.length > 0 ? [...loaded, ...missing] : loaded;
+}
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -148,7 +157,10 @@ export default function App() {
 
   // Core Reactive Persistent NoSQL Collections
   const [nodes, setNodes] = useState<GraphNode[]>(() => {
-    const loaded = loadFromStorage(STORAGE_KEYS.NODES, INITIAL_NODES);
+    const loaded = mergeMissingSeedById(
+      loadFromStorage(STORAGE_KEYS.NODES, INITIAL_NODES),
+      INITIAL_NODES
+    );
     return loaded.map((node) => {
       if (node.blocks && node.blocks.length > 0) return node;
       const seedNode = INITIAL_NODES.find((sn) => sn.id === node.id);
@@ -169,13 +181,22 @@ export default function App() {
   });
 
   const [edges, setEdges] = useState<GraphEdge[]>(() =>
-    loadFromStorage(STORAGE_KEYS.EDGES, INITIAL_EDGES)
+    mergeMissingSeedById(
+      loadFromStorage(STORAGE_KEYS.EDGES, INITIAL_EDGES),
+      INITIAL_EDGES
+    )
   );
   const [regions, setRegions] = useState<GraphRegion[]>(() =>
-    loadFromStorage(STORAGE_KEYS.REGIONS, INITIAL_REGIONS)
+    mergeMissingSeedById(
+      loadFromStorage(STORAGE_KEYS.REGIONS, INITIAL_REGIONS),
+      INITIAL_REGIONS
+    )
   );
   const [ovas, setOvas] = useState<OVA[]>(() => {
-    const loaded = loadFromStorage(STORAGE_KEYS.OVAS, INITIAL_OVAS);
+    const loaded = mergeMissingSeedById(
+      loadFromStorage(STORAGE_KEYS.OVAS, INITIAL_OVAS),
+      INITIAL_OVAS
+    );
     return loaded.map((ova) => {
       const seedOva = INITIAL_OVAS.find((s) => s.id === ova.id);
       return {
@@ -218,10 +239,18 @@ export default function App() {
       if (cancelled) return;
       if (boot.connected) {
         if (boot.users && boot.users.length > 0) setUsers(boot.users);
-        if (boot.ovas && boot.ovas.length > 0) setOvas(boot.ovas);
-        if (boot.regions && boot.regions.length > 0) setRegions(boot.regions);
-        if (boot.nodes && boot.nodes.length > 0) setNodes(boot.nodes);
-        if (boot.edges && boot.edges.length > 0) setEdges(boot.edges);
+        if (boot.ovas && boot.ovas.length > 0) {
+          setOvas(mergeMissingSeedById(boot.ovas, INITIAL_OVAS));
+        }
+        if (boot.regions && boot.regions.length > 0) {
+          setRegions(mergeMissingSeedById(boot.regions, INITIAL_REGIONS));
+        }
+        if (boot.nodes && boot.nodes.length > 0) {
+          setNodes(mergeMissingSeedById(boot.nodes, INITIAL_NODES));
+        }
+        if (boot.edges && boot.edges.length > 0) {
+          setEdges(mergeMissingSeedById(boot.edges, INITIAL_EDGES));
+        }
         if (boot.brainZones && boot.brainZones.length > 0) {
           try {
             localStorage.setItem(
